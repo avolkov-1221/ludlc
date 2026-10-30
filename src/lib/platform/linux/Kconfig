@@ -128,6 +128,37 @@ config LUDLC_FRAMING_RAW
 	  length is announced before each frame. The SPI transport runs it
 	  unless told otherwise, and so selects it.
 
+# A build needs at least one framing, so HDLC stays on while it is the only
+# one left.
+config LUDLC_FRAMING_HDLC
+	bool "HDLC framing" if LUDLC_FRAMING_COBS || LUDLC_FRAMING_RAW
+	default y
+	help
+	  Delimit a frame with a start octet, and escape that octet and the
+	  escape octet where they occur inside the frame. A frame grows by one
+	  octet per occurrence, so the worst case is twice its length. What
+	  the serdev transport runs unless told otherwise.
+
+	  A build needs at least one framing: this one stays on while the
+	  other two are off.
+
+config LUDLC_FRAMING_COBS
+	bool "COBS framing"
+	default y
+	help
+	  Delimit a frame with a zero octet and remove that octet from inside
+	  the frame, so a frame grows by one octet per 254 rather than by its
+	  content. Both transports can carry it.
+
+config LUDLC_FRAMING_RAW
+	bool "Raw framing"
+	default y
+	help
+	  Send the frame unchanged, with no delimiter. Usable only where the
+	  transport delimits frames itself, which here means SPI, where the
+	  length is announced before each frame. The SPI transport runs it
+	  unless told otherwise, and so selects it.
+
 config LUDLC_CONFIG_FS
 	bool "configfs front-end"
 	depends on CONFIGFS_FS=y || (CONFIGFS_FS=m && LUDLC_CORE=m)
