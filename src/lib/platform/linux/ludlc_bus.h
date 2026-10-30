@@ -470,9 +470,17 @@ extern struct configfs_attribute ludlc_cfg_port_attr_max_payload_available;
 extern struct configfs_attribute ludlc_cfg_port_attr_channel_tag_bits;
 extern struct configfs_attribute ludlc_cfg_port_attr_live;
 
-#define LUDLC_CFG_PORT_ATTRS				\
+/* No checksum to choose in a build without checksums. */
+#if CONFIG_LUDLC_NO_CSUM
+#define LUDLC_CFG_PORT_CSUM_ATTRS
+#else
+#define LUDLC_CFG_PORT_CSUM_ATTRS			\
 	&ludlc_cfg_port_attr_csum,			\
-	&ludlc_cfg_port_attr_csum_available,		\
+	&ludlc_cfg_port_attr_csum_available,
+#endif
+
+#define LUDLC_CFG_PORT_ATTRS				\
+	LUDLC_CFG_PORT_CSUM_ATTRS			\
 	&ludlc_cfg_port_attr_framing,			\
 	&ludlc_cfg_port_attr_framing_available,		\
 	&ludlc_cfg_port_attr_max_payload,		\

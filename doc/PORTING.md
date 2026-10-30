@@ -130,3 +130,10 @@ by default, and a port with several can have every link run it by setting
 folds into its masks, and `struct ludlc_conn_cfg` has no `chan_tag_bits`.
 Otherwise each link sets its own there. Both ends of a link must agree on
 it.
+
+A port whose links all run over a transport that checks its own frames, such
+as CAN or an SPI controller with a CRC unit, can leave the checksum out
+altogether with `-DCONFIG_LUDLC_NO_CSUM=1`. The framings then compile no
+checksum code, a frame buffer has no room for one, and `struct ludlc_csum` is
+only declared, so the port's link arguments have no checksum field either. It
+cannot be combined with `CONFIG_LUDLC_SINGLE_CSUM`.

@@ -447,9 +447,15 @@ int ludlc_serial_connection_create(
 
 	/*
 	 * Held only once the link is open, as ludlc_connection_init() clears
-	 * everything it is given. The framing is built around it next.
+	 * everything it is given. The framing is built around it next. A build
+	 * without checksums has none to hold, and only checks that firmware
+	 * does not ask for one.
 	 */
+#if CONFIG_LUDLC_NO_CSUM
+	ret = ludlc_fw_csum_check(&lsc->serdev->dev);
+#else
 	ret = ludlc_link_csum_set(&lsc->csum, &lsc->serdev->dev, args->csum);
+#endif
 	if (ret)
 		goto fail_csum;
 
@@ -688,6 +694,7 @@ struct device *ludlc_serdev_dev_find(const char *name)
 	return driver_find_device_by_name(&ludlc_serdev_driver.driver, name);
 }
 
+#if !CONFIG_LUDLC_NO_CSUM
 /**
  * @brief The checksum firmware asks this port to use, if it names one.
  *
@@ -715,6 +722,7 @@ static void ludlc_serdev_fw_crc(struct serdev_device *serdev,
 	ludlc_csum_put(args->csum);
 	args->csum = csum;
 }
+#endif
 
 /**
  * @brief The framing firmware asks this port to use, if it names one.
@@ -796,9 +804,10 @@ void ludlc_serdev_default_args(struct device *dev,
 		},
 	};
 
+#if !CONFIG_LUDLC_NO_CSUM
 	args->csum = ludlc_csum_get(ludlc_csum_default());
-
 	ludlc_serdev_fw_crc(serdev, args);
+#endif
 	ludlc_serdev_fw_framing(serdev, args);
 	ludlc_serdev_fw_payload(serdev, args);
 	ludlc_fw_chan_tag_bits(&serdev->dev, &args->cfg);

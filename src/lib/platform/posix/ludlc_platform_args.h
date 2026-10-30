@@ -28,14 +28,16 @@ typedef struct ludlc_platform_args {
 	char *port;
 	unsigned long baudrate;
 	unsigned int  parity;
+#if !CONFIG_LUDLC_NO_CSUM
 	/**
 	 * @brief Checksum the link runs, or NULL for none.
 	 *
 	 * Both ends of the wire must agree on it. With NULL no checksum is
 	 * computed, sent or checked. Borrowed, and must outlive the
-	 * connection.
+	 * connection. A build without checksums has no such field.
 	 */
 	const struct ludlc_csum *csum;
+#endif
 
 	/**
 	 * @brief How this link delimits its frames.

@@ -59,6 +59,10 @@ static int fails;
  */
 #define DATA_MAX	((size_t)((ludlc_payload_size_t)-1))
 
+#if CONFIG_LUDLC_NO_CSUM
+/* A build without checksums: a frame is its data and nothing else anyway. */
+#define NONE	NULL
+#else
 /**
  * @brief A zero-width checksum, so that a frame is its data and nothing else.
  *
@@ -78,6 +82,9 @@ static const struct ludlc_csum none = {
 	.octets = 0,
 	.csum = sum_none,
 };
+
+#define NONE	(&none)
+#endif
 
 static void show(const char *tag, const uint8_t *b, ssize_t n)
 {
@@ -111,7 +118,7 @@ static ssize_t stuff(uint8_t *out, size_t cap, const uint8_t *raw, size_t len)
 	ludlc_enc_prep(fs, raw, hdr_sz, raw + hdr_sz,
 		      (ludlc_payload_size_t)(len - hdr_sz), false);
 
-	n = ludlc_enc_fill(fs, &none, out, cap);
+	n = ludlc_enc_fill(fs, NONE, out, cap);
 
 	/* Still holding octets: the frame did not fit in @p cap. */
 	left = ludlc_enc_busy(fs);
@@ -142,8 +149,8 @@ static ssize_t unstuff(uint8_t *out, ludlc_frame_size_t cap,
 	memset(&conn, 0, sizeof(conn));
 
 	ludlc_dec_init(fs);
-	ludlc_dec_prep(fs, &none, out, cap);
-	ludlc_dec_feed(fs, &none, &conn, enc, len, &done);
+	ludlc_dec_prep(fs, NONE, out, cap);
+	ludlc_dec_feed(fs, NONE, &conn, enc, len, &done);
 
 	sz = ludlc_dec_size(fs);
 	ludlc_framing_destroy(fs);
@@ -407,7 +414,7 @@ static void pieces(void)
 		while (ludlc_enc_busy(fs) && out < sizeof(part)) {
 			size_t room = sizeof(part) - out;
 
-			out += ludlc_enc_fill(fs, &none, part + out,
+			out += ludlc_enc_fill(fs, NONE, part + out,
 					      at < room ? at : room);
 		}
 
@@ -421,6 +428,7 @@ static void pieces(void)
 	}
 }
 
+#if !CONFIG_LUDLC_NO_CSUM
 /**
  * @brief A checksum to frame against: CRC-8/ATM, seeded zero, residual zero.
  *
@@ -440,6 +448,7 @@ static ludlc_csum_t sum8(ludlc_csum_t c, const uint8_t *d, size_t len)
 
 	return c;
 }
+#endif
 
 /*
  * Static rather than on the stack: a build whose payload is a megabyte would
@@ -450,11 +459,17 @@ static uint8_t pay[CONFIG_LUDLC_MAX_PAYLOAD_SIZE];
 static uint8_t frame[LUDLC_COBS_FRAME_MAX(LUDLC_MAX_CSUM_SIZE)];
 static uint8_t got[LUDLC_FRAME_BUF_SIZE];
 
+#if CONFIG_LUDLC_NO_CSUM
+#define ALG	NULL
+#else
 static const struct ludlc_csum alg = {
 	.name = "crc8",
 	.octets = 1,
 	.csum = sum8,
 };
+
+#define ALG	(&alg)
+#endif
 
 /**
  * @brief Encode one whole frame, checksum included, into @c frame.
@@ -472,7 +487,7 @@ static ssize_t encode(const void *hdr, ludlc_payload_size_t hdr_sz,
 	ludlc_enc_init(fs);
 	ludlc_enc_prep(fs, hdr, hdr_sz, pay, pay_sz, false);
 
-	n = ludlc_enc_fill(fs, &alg, frame, sizeof(frame));
+	n = ludlc_enc_fill(fs, ALG, frame, sizeof(frame));
 
 	left = ludlc_enc_busy(fs);
 	ludlc_framing_destroy(fs);
@@ -494,12 +509,12 @@ static ssize_t decode(struct ludlc_connection *conn, ludlc_frame_size_t cap,
 	size_t i = 0;
 
 	ludlc_dec_init(fs);
-	ludlc_dec_prep(fs, &alg, got, cap);
+	ludlc_dec_prep(fs, ALG, got, cap);
 
 	while (i < len) {
 		bool done;
 
-		i += ludlc_dec_feed(fs, &alg, conn, &buf[i], len - i, &done);
+		i += ludlc_dec_feed(fs, ALG, conn, &buf[i], len - i, &done);
 		if (done) {
 			ret = (ssize_t)ludlc_dec_size(fs);
 			break;
@@ -523,7 +538,9 @@ static void frames(void)
 		.chan = 0xad,
 	};
 	struct ludlc_connection conn;
+#if !CONFIG_LUDLC_NO_CSUM
 	size_t small;
+#endif
 	unsigned int i;
 	ssize_t n, m;
 
@@ -597,6 +614,7 @@ static void frames(void)
 		}
 	}
 
+#if !CONFIG_LUDLC_NO_CSUM
 	/* One bit flipped anywhere in the frame must be caught, either by the
 	 * framing (a flip that makes a zero) or by the checksum, depending on
 	 * where it lands.
@@ -627,6 +645,7 @@ static void frames(void)
 		}
 		frame[i] = save;
 	}
+#endif
 
 	/* An exchange happens whenever either end has something to send, so
 	 * the other end often has nothing: a transfer of pure padding is

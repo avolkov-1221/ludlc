@@ -17,3 +17,35 @@ tests:
     tags:
       - ludlc
       - zephyr
+
+  # A link node on the native UART brings in the serial transport and the
+  # arguments ludlc_dt.h builds from the node: once with the checksum code,
+  # once without any.
+  modules.ludlc.smoke.native_sim.uart:
+    build_only: true
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim
+    extra_args:
+      - EXTRA_DTC_OVERLAY_FILE=uart.overlay
+    extra_configs:
+      - CONFIG_SERIAL=y
+    tags:
+      - ludlc
+      - zephyr
+
+  modules.ludlc.smoke.native_sim.uart_no_csum:
+    build_only: true
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim
+    extra_args:
+      - EXTRA_DTC_OVERLAY_FILE=uart.overlay
+    extra_configs:
+      - CONFIG_SERIAL=y
+      - CONFIG_LUDLC_NO_CSUM=y
+    tags:
+      - ludlc
+      - zephyr

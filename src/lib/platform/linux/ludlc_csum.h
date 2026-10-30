@@ -20,12 +20,68 @@
 #ifndef __LUDLC_CSUM_H__
 #define __LUDLC_CSUM_H__
 
+#include <linux/device.h>
 #include <linux/module.h>
+#include <linux/property.h>
+#include <linux/string.h>
 
 /* For struct ludlc_csum, the args a link is brought up from and its cfg. */
 #include <ludlc.h>
 
 struct device;
+
+/**
+ * @def LUDLC_CSUM_NONE
+ * @brief The name that chooses no checksum, wherever one is chosen by name.
+ */
+#define LUDLC_CSUM_NONE		"none"
+
+#if CONFIG_LUDLC_NO_CSUM
+/*
+ * A build without checksums: no link runs one, and nothing can name one. What
+ * is left are the calls a transport makes over the life of a link, which have
+ * nothing to do.
+ */
+
+/** @brief Nothing to settle. */
+static inline int ludlc_csum_setup(void)
+{
+	return 0;
+}
+
+/** @brief Nothing to let go of: @p slot is always NULL. */
+static inline void ludlc_link_csum_drop(const struct ludlc_csum **slot)
+{
+}
+
+/** @brief Nothing to drop: @p args carries no checksum. */
+static inline void ludlc_args_csum_put(ludlc_platform_args_t *args)
+{
+}
+
+/**
+ * @brief Refuse a port whose firmware asks for a checksum.
+ *
+ * The link runs none, so a ludlc,csum property may only say "none". A link
+ * that runs none against a peer that sends a checksum never accepts a frame.
+ *
+ * @param dev The port, to read the property from and to log through.
+ * @return 0, or -EINVAL if firmware names a checksum.
+ */
+static inline int ludlc_fw_csum_check(struct device *dev)
+{
+	const char *name;
+
+	if (device_property_read_string(dev, "ludlc,csum", &name) ||
+	    sysfs_streq(name, LUDLC_CSUM_NONE))
+		return 0;
+
+	dev_err(dev, "firmware asks for checksum %s, and this build has none\n",
+		name);
+
+	return -EINVAL;
+}
+#else
 
 /**
  * @brief The checksums the core provides, for a new link to point its args at.
@@ -72,12 +128,6 @@ void ludlc_crc_unregister(const struct ludlc_csum *crc);
  * such checksum is registered.
  */
 const struct ludlc_csum *ludlc_crc_find(const char *name);
-
-/**
- * @def LUDLC_CSUM_NONE
- * @brief The name that chooses no checksum, wherever one is chosen by name.
- */
-#define LUDLC_CSUM_NONE		"none"
 
 /**
  * @brief Turn a checksum name, or @ref LUDLC_CSUM_NONE, into a descriptor.
@@ -186,5 +236,7 @@ static inline void ludlc_args_csum_put(ludlc_platform_args_t *args)
  * fails the load rather than leaving every link on the wrong checksum.
  */
 int ludlc_csum_setup(void);
+
+#endif /* CONFIG_LUDLC_NO_CSUM */
 
 #endif /* __LUDLC_CSUM_H__ */

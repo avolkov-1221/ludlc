@@ -15,7 +15,7 @@
  * @verbatim
  *   /sys/kernel/config/<transport>/
  *       <port>/               one directory per port the transport drives
- *           csum              the checksum both ends run
+ *           csum              the checksum both ends run, if any is built
  *           framing           how frames are delimited
  *           max_payload       the largest payload the link carries
  *           channel_tag_bits  the top bits of the channel field left to drivers
@@ -83,6 +83,7 @@
 	};								\
 	EXPORT_SYMBOL_GPL(ludlc_cfg_port_attr_##_name)
 
+#if !CONFIG_LUDLC_NO_CSUM
 /*
  * Empty until written. A port set to "none" holds no descriptor, as one never
  * written does, hence the flag.
@@ -138,6 +139,7 @@ static ssize_t ludlc_cfg_port_csum_available_show(struct config_item *item,
 	return ludlc_csum_list(page);
 }
 LUDLC_CFG_PORT_ATTR_RO(csum_available);
+#endif /* !CONFIG_LUDLC_NO_CSUM */
 
 /*
  * Empty until written, as the checksum is: what a port would otherwise run
@@ -326,8 +328,6 @@ LUDLC_CFG_PORT_ATTR(channel_tag_bits);
 static void ludlc_cfg_port_override(struct ludlc_cfg_port *port,
 				    ludlc_platform_args_t *args)
 {
-	const struct ludlc_csum *csum;
-
 	lockdep_assert_held(&port->lock);
 
 	if (port->ops->override)
@@ -342,6 +342,7 @@ static void ludlc_cfg_port_override(struct ludlc_cfg_port *port,
 	if (test_bit(LUDLC_CFG_PORT_F_TAG_BITS_SET, &port->flags))
 		args->cfg.chan_tag_bits = port->args.cfg.chan_tag_bits;
 
+#if !CONFIG_LUDLC_NO_CSUM
 	/*
 	 * The args borrow the descriptor from the port, but only the port's
 	 * reference keeps the provider loaded, so take one for the caller to
@@ -349,12 +350,14 @@ static void ludlc_cfg_port_override(struct ludlc_cfg_port *port,
 	 * needs no reference.
 	 */
 	if (test_bit(LUDLC_CFG_PORT_F_CSUM_SET, &port->flags)) {
-		csum = ludlc_csum_get(port->args.csum);
+		const struct ludlc_csum *csum = ludlc_csum_get(port->args.csum);
+
 		if (csum || !port->args.csum) {
 			ludlc_csum_put(args->csum);
 			args->csum = csum;
 		}
 	}
+#endif
 }
 
 /** @brief Is a link up on this port? */
@@ -439,7 +442,9 @@ static void ludlc_cfg_port_release(struct config_item *item)
 		put_device(port->dev);
 	}
 
+#if !CONFIG_LUDLC_NO_CSUM
 	ludlc_csum_put(port->args.csum);
+#endif
 
 	kfree(port);
 }

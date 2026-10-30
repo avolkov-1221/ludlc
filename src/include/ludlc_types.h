@@ -49,7 +49,23 @@ struct ludlc_connection;
  * register narrow, hence the build-wide setting; the kernel does not, so it
  * always uses u64.
  */
-#if defined(LUDLC_LINUX_KERNEL)
+
+/**
+ * @def CONFIG_LUDLC_NO_CSUM
+ * @brief Build without any checksum code.
+ *
+ * For links whose transport checks the frames itself, such as CAN or an SPI
+ * controller with a CRC unit. No link then sends a checksum, and there is no
+ * checksum for the link arguments to name. The framings keep a checksum
+ * register in their state but never use it, so it is one octet wide.
+ */
+#ifndef CONFIG_LUDLC_NO_CSUM
+#define CONFIG_LUDLC_NO_CSUM	0
+#endif
+
+#if CONFIG_LUDLC_NO_CSUM
+typedef uint8_t ludlc_csum_t;
+#elif defined(LUDLC_LINUX_KERNEL)
 #if defined(CONFIG_LUDLC_CSUM_BITS)
 #error The LuDLC checksum register is always 64-bit in the Linux kernel; a link chooses its own width.
 #endif

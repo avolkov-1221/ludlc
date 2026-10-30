@@ -25,6 +25,20 @@ config LUDLC_CORE
 
 if LUDLC_CORE
 
+config LUDLC_NO_CSUM
+	bool "Build without frame checksums"
+	help
+	  Leave out all checksum code, for links whose transport checks the
+	  frames itself, such as CAN or an SPI controller with a CRC unit.
+	  No link then sends a checksum, and nothing can name one: there is
+	  no crc= module parameter and no csum attribute in configfs, and a
+	  ludlc,csum firmware property other than "none" refuses the link.
+	  Both ends of a link must agree.
+
+	  Modules built against LuDLC must be built with the same setting.
+
+if !LUDLC_NO_CSUM
+
 # The checksums built into the core, for a link to name through the crc=
 # module parameter, a ludlc,csum firmware property or a configfs write. Each
 # selects the kernel CRC library it is computed with. Say N to all but one for
@@ -80,6 +94,8 @@ config LUDLC_CRC_DFLT
 
 	  Both ends of a link must agree on it, so this belongs to the network
 	  rather than to the driver. Change it only to match the peers.
+
+endif # !LUDLC_NO_CSUM
 
 # A build needs at least one framing, so HDLC stays on while it is the only
 # one left.

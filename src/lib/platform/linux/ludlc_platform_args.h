@@ -35,6 +35,7 @@ struct ludlc_csum;
 struct ludlc_framing;
 
 typedef struct ludlc_platform_args {
+#if !CONFIG_LUDLC_NO_CSUM
 	/**
 	 * @brief The checksum this link runs.
 	 *
@@ -46,9 +47,10 @@ typedef struct ludlc_platform_args {
 	 * ludlc_crc_find() holds a reference until then and drops it with
 	 * ludlc_args_csum_put(). The system default is ludlc_csum_default().
 	 * It sits outside the union because a link runs one checksum whatever
-	 * carries it.
+	 * carries it. A build without checksums has no such field.
 	 */
 	const struct ludlc_csum *csum;
+#endif
 
 	/**
 	 * @brief How this link delimits its frames.

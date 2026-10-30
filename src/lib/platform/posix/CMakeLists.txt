@@ -35,6 +35,15 @@ endif()
 target_compile_definitions(ludlc_includes INTERFACE
 	MAX_LOG_LEVEL=${MAX_LOG_LEVEL})
 
+# A build without checksums changes the link arguments, so every user of the
+# headers has to see it, not only the library: hence a definition here rather
+# than a line in ludlc_autoconf.h.
+option(CONFIG_LUDLC_NO_CSUM "POSIX: build without frame checksums" OFF)
+if(CONFIG_LUDLC_NO_CSUM)
+	target_compile_definitions(ludlc_includes INTERFACE
+		CONFIG_LUDLC_NO_CSUM=1)
+endif()
+
 # ISO C11 + POSIX.1-2008 (no _GNU_SOURCE — library stays libc-agnostic).
 # Requires: clock_gettime(CLOCK_MONOTONIC), timer_create/timer_settime (link librt
 # where the platform keeps those symbols), pthreads, C11 atomics.

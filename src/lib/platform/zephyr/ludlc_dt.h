@@ -22,11 +22,12 @@
  * @endcode
  *
  * A property the node leaves out takes the default of its binding, and a
- * checksum left out is CRC-16/KERMIT, as with the default arguments. Each
- * transport checks every enabled node of its compatible when it is built, so
- * that a framing the build leaves out, a checksum wider than
- * CONFIG_LUDLC_CSUM_BITS, or a payload or a tag the build cannot run stops the
- * build rather than the link.
+ * checksum left out is CRC-16/KERMIT, as with the default arguments, or none
+ * in a build without checksums. Each transport checks every enabled node of
+ * its compatible when it is built, so that a framing the build leaves out, a
+ * checksum wider than CONFIG_LUDLC_CSUM_BITS or in a build without checksums,
+ * or a payload or a tag the build cannot run stops the build rather than the
+ * link.
  */
 
 #ifndef __LUDLC_DT_H__
@@ -59,18 +60,47 @@ extern const struct ludlc_framing ludlc_framing_raw;
 
 /** @cond INTERNAL_HIDDEN */
 
-/* The checksum each value of ludlc,csum selects, and its width in bits. */
-#define LUDLC_DT_CSUM_none			NULL
-#define LUDLC_DT_CSUM_crc16_ccitt_pr0		(&ludlc_crc16_ccitt_pr0)
-#define LUDLC_DT_CSUM_crc16_x25_pr1		(&ludlc_crc16_x25_pr1)
-#define LUDLC_DT_CSUM_crc16_pr0			(&ludlc_crc16_pr0)
-#define LUDLC_DT_CSUM_crc32_ccitt_pr0		(&ludlc_crc32_ccitt_pr0)
-
+/* The width in bits of the checksum each value of ludlc,csum selects. */
 #define LUDLC_DT_CSUM_BITS_none			0
 #define LUDLC_DT_CSUM_BITS_crc16_ccitt_pr0	16
 #define LUDLC_DT_CSUM_BITS_crc16_x25_pr1	16
 #define LUDLC_DT_CSUM_BITS_crc16_pr0		16
 #define LUDLC_DT_CSUM_BITS_crc32_ccitt_pr0	32
+
+/* What a node runs when it names no checksum. */
+#if CONFIG_LUDLC_NO_CSUM
+#define LUDLC_DT_CSUM_BITS_DEFAULT		0
+#else
+#define LUDLC_DT_CSUM_BITS_DEFAULT		16
+#endif
+
+/** @endcond */
+
+/** @brief The width of the checksum @p node_id runs, in bits. */
+#define LUDLC_DT_CSUM_BITS(node_id)					\
+	COND_CODE_1(DT_NODE_HAS_PROP(node_id, ludlc_csum),		\
+		    (UTIL_CAT(LUDLC_DT_CSUM_BITS_,			\
+			      DT_STRING_TOKEN(node_id, ludlc_csum))),	\
+		    (LUDLC_DT_CSUM_BITS_DEFAULT))
+
+#if CONFIG_LUDLC_NO_CSUM
+/* No checksum in this build: a node may name none, and the args have no
+ * field for it.
+ */
+#define LUDLC_DT_CSUM_ARG(node_id)
+#define LUDLC_DT_CSUM_CHECK(node_id)					\
+	BUILD_ASSERT(LUDLC_DT_CSUM_BITS(node_id) == 0,			\
+		     DT_NODE_PATH(node_id)				\
+		     ": ludlc,csum names a checksum, and this build has none");
+#else
+/** @cond INTERNAL_HIDDEN */
+
+/* The checksum each value of ludlc,csum selects. */
+#define LUDLC_DT_CSUM_none			NULL
+#define LUDLC_DT_CSUM_crc16_ccitt_pr0		(&ludlc_crc16_ccitt_pr0)
+#define LUDLC_DT_CSUM_crc16_x25_pr1		(&ludlc_crc16_x25_pr1)
+#define LUDLC_DT_CSUM_crc16_pr0			(&ludlc_crc16_pr0)
+#define LUDLC_DT_CSUM_crc32_ccitt_pr0		(&ludlc_crc32_ccitt_pr0)
 
 /** @endcond */
 
@@ -81,12 +111,13 @@ extern const struct ludlc_framing ludlc_framing_raw;
 			      DT_STRING_TOKEN(node_id, ludlc_csum))),	\
 		    (&ludlc_crc16_ccitt_pr0))
 
-/** @brief The width of the checksum @p node_id runs, in bits. */
-#define LUDLC_DT_CSUM_BITS(node_id)					\
-	COND_CODE_1(DT_NODE_HAS_PROP(node_id, ludlc_csum),		\
-		    (UTIL_CAT(LUDLC_DT_CSUM_BITS_,			\
-			      DT_STRING_TOKEN(node_id, ludlc_csum))),	\
-		    (16))
+#define LUDLC_DT_CSUM_ARG(node_id)	.csum = LUDLC_DT_CSUM(node_id),
+#define LUDLC_DT_CSUM_CHECK(node_id)					\
+	BUILD_ASSERT(LUDLC_DT_CSUM_BITS(node_id) <=			\
+		     CONFIG_LUDLC_CSUM_BITS,				\
+		     DT_NODE_PATH(node_id)				\
+		     ": ludlc,csum is wider than CONFIG_LUDLC_CSUM_BITS");
+#endif
 
 /** @brief The framing @p node_id runs, its binding's default if unnamed. */
 #define LUDLC_DT_FRAMING(node_id)					\
@@ -160,10 +191,7 @@ extern const struct ludlc_framing ludlc_framing_raw;
 	BUILD_ASSERT(LUDLC_DT_FRAMING_BUILT(node_id),			\
 		     DT_NODE_PATH(node_id)				\
 		     ": ludlc,framing is left out of this build");	\
-	BUILD_ASSERT(LUDLC_DT_CSUM_BITS(node_id) <=			\
-		     CONFIG_LUDLC_CSUM_BITS,				\
-		     DT_NODE_PATH(node_id)				\
-		     ": ludlc,csum is wider than CONFIG_LUDLC_CSUM_BITS"); \
+	LUDLC_DT_CSUM_CHECK(node_id)					\
 	BUILD_ASSERT(LUDLC_DT_PAYLOAD_OK(node_id),			\
 		     DT_NODE_PATH(node_id)				\
 		     ": ludlc,max-payload is not one this build carries"); \
@@ -180,7 +208,7 @@ extern const struct ludlc_framing ludlc_framing_raw;
 #define LUDLC_UART_ARGS_DT(node_id)					\
 	{								\
 		.dev = DEVICE_DT_GET(DT_BUS(node_id)),			\
-		.csum = LUDLC_DT_CSUM(node_id),				\
+		LUDLC_DT_CSUM_ARG(node_id)				\
 		.framing = LUDLC_DT_FRAMING(node_id),			\
 		.cfg = LUDLC_DT_CONN_CFG(node_id),			\
 		.thread = {						\
@@ -209,7 +237,7 @@ extern const struct ludlc_framing ludlc_framing_raw;
 #define LUDLC_SPI_PERIPHERAL_ARGS_DT(node_id)				\
 	{								\
 		.dev = DEVICE_DT_GET(DT_BUS(node_id)),			\
-		.csum = LUDLC_DT_CSUM(node_id),				\
+		LUDLC_DT_CSUM_ARG(node_id)				\
 		.framing = LUDLC_DT_FRAMING(node_id),			\
 		.cfg = LUDLC_DT_CONN_CFG(node_id),			\
 		.thread = {						\

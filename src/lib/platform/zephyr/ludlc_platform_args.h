@@ -38,13 +38,16 @@ typedef struct ludlc_platform_args {
 	 * passed to.
 	 */
 	const struct device *dev;
+#if !CONFIG_LUDLC_NO_CSUM
 	/**
 	 * @brief Checksum the link runs, or NULL for none.
 	 *
 	 * Both ends must agree on it. With NULL no checksum is computed, sent
-	 * or checked. Borrowed, and must outlive the connection.
+	 * or checked. Borrowed, and must outlive the connection. A build
+	 * without checksums (CONFIG_LUDLC_NO_CSUM) has no such field.
 	 */
 	const struct ludlc_csum *csum;
+#endif
 
 	/**
 	 * @brief How this link delimits its frames.
@@ -126,6 +129,7 @@ typedef struct ludlc_platform_args {
 #endif
 } ludlc_platform_args_t;
 
+#if !CONFIG_LUDLC_NO_CSUM
 /**
  * @name The checksums this port provides
  *
@@ -150,6 +154,7 @@ extern const struct ludlc_csum ludlc_crc32_ccitt_pr0;
 #endif
 
 /** @} */
+#endif /* !CONFIG_LUDLC_NO_CSUM */
 
 /**
  * @brief The cfg @p args carries, or the defaults when @p args is NULL.

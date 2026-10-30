@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: (Apache-2.0 OR GPL-2.0-only) */
+/**
+ * @file uart.overlay
+ *
+ * @brief A LuDLC link on the native UART, which brings in the serial
+ * transport and the arguments ludlc_dt.h builds from the node.
+ *
+ * @copyright
+ * Copyright (C) 2025-2026 Andrey VOLKOV <andrey@volkov.fr> & LuDLC Contributors
+ */
+
+&uart0 {
+	ludlc-link {
+		compatible = "ludlc,uart";
+	};
+};

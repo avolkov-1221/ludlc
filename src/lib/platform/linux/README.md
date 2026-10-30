@@ -155,6 +155,13 @@ port, and restarting the link on the way out.
   those built, by default the first one built. Both ends of a link must agree
   on it. It belongs to the core rather than to a transport, every transport
   choosing one the same way.
+- `CONFIG_LUDLC_NO_CSUM` builds without any checksum code, for links whose
+  transport checks the frames itself. No link then sends a checksum: the
+  checksum options, the `crc=` parameter and the configfs `csum` attributes
+  are gone, and a firmware `ludlc,csum` other than `none` refuses the link.
+  Out of tree it is `y` or `n`, in `ludlc.mk` or on the make command line, and
+  a module built against LuDLC must be given the same one, as it decides the
+  shape of the link arguments.
 - `CONFIG_LUDLC_FRAMING_HDLC`, `CONFIG_LUDLC_FRAMING_COBS` and
   `CONFIG_LUDLC_FRAMING_RAW` pick the framings built into the core, all three
   by default and at least one always. The serdev transport needs HDLC or COBS,

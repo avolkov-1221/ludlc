@@ -36,6 +36,20 @@ $(error CONFIG_LUDLC_CONFIG_FS: y or n, not \
 	"$(CONFIG_LUDLC_CONFIG_FS)")
 endif
 
+# Header search paths and the defines a user of these headers must match,
+# shared with those users through ludlc.mk. $(KBUILD_EXTMOD) is the
+# external-module root (the make M= directory).
+LUDLC_SRC := $(KBUILD_EXTMOD)
+include $(LUDLC_SRC)/ludlc.mk
+
+ccflags-y += $(LUDLC_CCFLAGS)
+ccflags-$(CONFIG_LUDLC_CONFIG_FS) += -DCONFIG_LUDLC_CONFIG_FS=1
+
+ccflags-y += $(LUDLC_LINUX_COMPAT_CCFLAGS)
+
+# The checksums, unless ludlc.mk builds without them.
+ifneq ($(CONFIG_LUDLC_NO_CSUM),y)
+
 # The checksums built into the core, for firmware, configfs or the crc=
 # parameter to name:
 #
@@ -83,18 +97,10 @@ $(error CONFIG_LUDLC_CRC_DFLT: "$(CONFIG_LUDLC_CRC_DFLT)" is not one of: \
 	$(ludlc-crc-names))
 endif
 
-# Header search paths and the defines a user of these headers must match,
-# shared with those users through ludlc.mk. $(KBUILD_EXTMOD) is the
-# external-module root (the make M= directory).
-LUDLC_SRC := $(KBUILD_EXTMOD)
-include $(LUDLC_SRC)/ludlc.mk
-
-ccflags-y += $(LUDLC_CCFLAGS)
 ccflags-y += -DCONFIG_LUDLC_CRC_DFLT=\"$(CONFIG_LUDLC_CRC_DFLT)\"
 ccflags-y += $(foreach c,$(ludlc-crcs-on),-DCONFIG_LUDLC_CRC_$(c)=1)
-ccflags-$(CONFIG_LUDLC_CONFIG_FS) += -DCONFIG_LUDLC_CONFIG_FS=1
 
-ccflags-y += $(LUDLC_LINUX_COMPAT_CCFLAGS)
+endif
 
 # The driver_override of the driver core, generic since 7.0 and in 6.12.80 and
 # 6.6.142 among the stable kernels, is optional for this bus: offer it where
@@ -107,7 +113,8 @@ endif
 # Core module: protocol core + software bus and module entry point
 # (ludlc_bus.o, the replacement of other platforms ludlc_platform.c) + the
 # checksums a link can run (ludlc_csum.o), which belong to the link rather
-# than to whatever carries it and are therefore shared by every transport.
+# than to whatever carries it and are therefore shared by every transport. A
+# build without checksums has no ludlc_csum.o.
 #
 # The core objects are derived from ludlc-core.mk, which every build system in
 # the tree reads, so that this list does not have to track the core's files.
@@ -115,8 +122,11 @@ endif
 include $(LUDLC_SRC)/src/lib/ludlc-core.mk
 
 ludlc_core-y := $(addprefix ../../,$(LUDLC_CORE_NAMES:.c=.o))	\
-		ludlc_bus.o					\
-		ludlc_csum.o
+		ludlc_bus.o
+
+ifneq ($(CONFIG_LUDLC_NO_CSUM),y)
+ludlc_core-y += ludlc_csum.o
+endif
 
 # configfs front-end, with CONFIG_LUDLC_CONFIG_FS. The bus device nodes
 # (ludlc_cfg.o) and the port directory every transport shares

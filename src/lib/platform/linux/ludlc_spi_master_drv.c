@@ -565,9 +565,14 @@ int ludlc_spi_master_connection_create(const ludlc_platform_args_t *args,
 
 	/*
 	 * Held only once the link is open, as ludlc_connection_init() clears
-	 * everything it is given.
+	 * everything it is given. A build without checksums has none to hold,
+	 * and only checks that firmware does not ask for one.
 	 */
+#if CONFIG_LUDLC_NO_CSUM
+	ret = ludlc_fw_csum_check(&lsc->spi->dev);
+#else
 	ret = ludlc_link_csum_set(&lsc->csum, &lsc->spi->dev, args->csum);
+#endif
 	if (ret)
 		goto fail_csum;
 
@@ -647,6 +652,7 @@ fail_conn_init:
 }
 EXPORT_SYMBOL_GPL(ludlc_spi_master_connection_create);
 
+#if !CONFIG_LUDLC_NO_CSUM
 /**
  * @brief The checksum firmware asks this link to use, if it names one.
  *
@@ -673,6 +679,7 @@ static void ludlc_spi_fw_csum(struct spi_device *spi,
 	ludlc_csum_put(args->csum);
 	args->csum = csum;
 }
+#endif
 
 /**
  * @brief The framing firmware asks this link to use, if it names one.
@@ -723,9 +730,10 @@ void ludlc_spi_default_args(struct device *dev, ludlc_platform_args_t *args)
 
 	args->cfg.max_payload = (ludlc_payload_size_t)ludlc_payload_param;
 
+#if !CONFIG_LUDLC_NO_CSUM
 	args->csum = ludlc_csum_get(ludlc_csum_default());
-
 	ludlc_spi_fw_csum(spi, args);
+#endif
 	ludlc_spi_fw_framing(spi, args);
 	ludlc_fw_chan_tag_bits(&spi->dev, &args->cfg);
 

@@ -783,6 +783,7 @@ int ludlc_serial_connection_create(const ludlc_platform_args_t *arg,
 
 	cfg = *ludlc_args_conn_cfg(arg);
 
+#if !CONFIG_LUDLC_NO_CSUM
 	/* A link may run no checksum, but one it runs must be complete and fit
 	 * the register it is computed in.
 	 */
@@ -791,6 +792,7 @@ int ludlc_serial_connection_create(const ludlc_platform_args_t *arg,
 		LUDLC_LOG_ERROR("Unusable checksum for the link");
 		return -EINVAL;
 	}
+#endif
 
 	/*
 	 * A UART delivers octets and nothing else, so a framing that needs the
@@ -808,7 +810,9 @@ int ludlc_serial_connection_create(const ludlc_platform_args_t *arg,
 	}
 
 	sconn->uart_dev = arg->dev;
+#if !CONFIG_LUDLC_NO_CSUM
 	sconn->csum = arg->csum;
+#endif
 
 	sconn->fs = ludlc_framing_create(arg->framing);
 	if (!sconn->fs) {
@@ -938,7 +942,8 @@ err:
 /**
  * @brief The link the devicetree describes, or else the board's uart0, this
  * build's default framing, and CRC-16/KERMIT, which the other LuDLC platforms
- * send and a Linux host runs by default.
+ * send and a Linux host runs by default, or no checksum in a build without
+ * checksums.
  *
  * A board with neither gets no device, which the create call then refuses.
  */
@@ -950,7 +955,9 @@ void ludlc_default_serial_platform_args(ludlc_platform_args_t *args)
 #else
 	static const ludlc_platform_args_t def_args = {
 		.dev = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(uart0)),
+#if !CONFIG_LUDLC_NO_CSUM
 		.csum = &ludlc_crc16_ccitt_pr0,
+#endif
 		.thread = {
 			.rx_prio = RX_THREAD_PRIO,
 			.tx_prio = TX_THREAD_PRIO,

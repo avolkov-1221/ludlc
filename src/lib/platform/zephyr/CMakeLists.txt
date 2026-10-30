@@ -31,7 +31,8 @@ if(CONFIG_LUDLC_SPI_CONN)
 endif(CONFIG_LUDLC_SPI_CONN)
 
 # The checksums belong to the link, whichever transport carries it.
-if(CONFIG_LUDLC_SERIAL_CONN OR CONFIG_LUDLC_SPI_CONN)
+if((CONFIG_LUDLC_SERIAL_CONN OR CONFIG_LUDLC_SPI_CONN) AND
+   NOT CONFIG_LUDLC_NO_CSUM)
 	set(CSUM_SRC
 		${CMAKE_CURRENT_SOURCE_DIR}/ludlc_zephyr_csum.c
 	)

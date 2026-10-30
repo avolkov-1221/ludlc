@@ -47,7 +47,8 @@ properties:
     description: |
       The frame checksum, named for the algorithm and the bit order it is
       computed in, or none for frames that carry no checksum. Both ends must
-      agree.
+      agree. A build with CONFIG_LUDLC_NO_CSUM runs none, and refuses any
+      other value.
 
   ludlc,max-payload:
     type: int

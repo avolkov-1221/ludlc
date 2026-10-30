@@ -522,6 +522,7 @@ int ludlc_spi_slave_connection_create(const ludlc_platform_args_t *args,
 
 	cfg = *ludlc_args_conn_cfg(args);
 
+#if !CONFIG_LUDLC_NO_CSUM
 	/*
 	 * A link may run no checksum, but one it runs must be complete and fit
 	 * the register it is computed in.
@@ -531,6 +532,7 @@ int ludlc_spi_slave_connection_create(const ludlc_platform_args_t *args,
 		LUDLC_LOG_ERROR("Unusable checksum for the link");
 		return -EINVAL;
 	}
+#endif
 
 	/*
 	 * The exchange announces a frame before encoding it, so a framing
@@ -559,7 +561,9 @@ int ludlc_spi_slave_connection_create(const ludlc_platform_args_t *args,
 	}
 
 	sconn->spi_dev = args->dev;
+#if !CONFIG_LUDLC_NO_CSUM
 	sconn->csum = args->csum;
+#endif
 	sconn->data_ready = args->spi.data_ready;
 
 	/*
@@ -672,7 +676,9 @@ void ludlc_default_spi_slave_platform_args(ludlc_platform_args_t *args)
 #else
 	static const ludlc_platform_args_t def_args = {
 		.dev = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(spi1)),
+#if !CONFIG_LUDLC_NO_CSUM
 		.csum = &ludlc_crc16_ccitt_pr0,
+#endif
 		.thread = {
 			.rx_prio = XFER_THREAD_PRIO,
 			.tx_prio = XFER_THREAD_PRIO,

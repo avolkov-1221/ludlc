@@ -817,12 +817,14 @@ int ludlc_serial_connection_create(const ludlc_platform_args_t *args,
 
 	cfg = *ludlc_args_conn_cfg(args);
 
+#if !CONFIG_LUDLC_NO_CSUM
 	/* A link may run no checksum, but one it runs must be complete and fit
 	 * the register it is computed in.
 	 */
 	if (args->csum && (!args->csum->csum || !args->csum->octets ||
 			   args->csum->octets > LUDLC_MAX_CSUM_SIZE))
 		return -EINVAL;
+#endif
 
 	/*
 	 * A TTY delivers octets and nothing else, so a framing that needs the
@@ -838,7 +840,9 @@ int ludlc_serial_connection_create(const ludlc_platform_args_t *args,
 	if (!sconn)
 		return -ENOMEM;
 
+#if !CONFIG_LUDLC_NO_CSUM
 	sconn->csum = args->csum;
+#endif
 	sconn->uart_fd = -1;
 
 	sconn->fs = ludlc_framing_create(args->framing);
@@ -898,6 +902,7 @@ err:
 	return ret;
 }
 
+#if !CONFIG_LUDLC_NO_CSUM
 /*
  * CRC-16/KERMIT, which the other LuDLC platforms send and a Linux host runs by
  * default under this name. Computed bit by bit, a host opening few links.
@@ -921,6 +926,7 @@ static const struct ludlc_csum ludlc_crc16_ccitt_pr0 = {
 	.csum = ludlc_crc16_ccitt_pr0_run,
 	.octets = 2,
 };
+#endif
 
 /**
  * @brief 115200 baud, and this build's default framing and checksum.
@@ -932,7 +938,9 @@ void ludlc_default_serial_platform_args(ludlc_platform_args_t *args)
 {
 	static ludlc_platform_args_t def_args = {
 		.baudrate = 115200U,
+#if !CONFIG_LUDLC_NO_CSUM
 		.csum = &ludlc_crc16_ccitt_pr0,
+#endif
 	};
 
 	if (args) {

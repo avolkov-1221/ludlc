@@ -42,6 +42,16 @@ override CONFIG_LUDLC_MT := 1
 # CONFIG_LUDLC_COMMON_CHAN_TAG is left out.
 override CONFIG_LUDLC_MULTI_CONN := 1
 
+# A build without checksums, for links whose transport checks the frames
+# itself. The link arguments then have no checksum field, hence here. y or n.
+CONFIG_LUDLC_NO_CSUM ?= n
+
+ifneq ($(filter-out y n,$(CONFIG_LUDLC_NO_CSUM)),)
+$(error CONFIG_LUDLC_NO_CSUM: y or n, not "$(CONFIG_LUDLC_NO_CSUM)")
+endif
+
+ludlc-ccflags-$(CONFIG_LUDLC_NO_CSUM) += -DCONFIG_LUDLC_NO_CSUM=1
+
 # Framings compiled into the drivers, as the LUDLC_FRAMING_* Kconfig options
 # pick them in tree. All three by default, because a port takes its framing
 # from firmware or configfs at runtime and the driver offers the list to

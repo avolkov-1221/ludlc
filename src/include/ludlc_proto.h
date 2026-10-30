@@ -188,9 +188,13 @@ typedef uint32_t ludlc_payload_size_t;
  *
  * Each link declares its own width. The checksum is computed in a
  * @ref ludlc_csum_t, so it can be no wider than that, and a transport
- * refuses a link asking for more.
+ * refuses a link asking for more. Zero in a build without checksums.
  */
+#if CONFIG_LUDLC_NO_CSUM
+#define LUDLC_MAX_CSUM_SIZE	0
+#else
 #define LUDLC_MAX_CSUM_SIZE	sizeof(ludlc_csum_t)
+#endif
 
 /**
  * @def LUDLC_FRAME_SIZE
@@ -403,7 +407,13 @@ int ludlc_default_get_timestamp(ludlc_timestamp_t *out_ts);
  * payload that fits in it. Must outlive the connection opened on it. A build
  * running a single checksum computes it inline instead, and the escaping
  * framing does not read this; see CONFIG_LUDLC_SINGLE_CSUM.
+ *
+ * A build without checksums (CONFIG_LUDLC_NO_CSUM) only declares the type,
+ * for the framings to take a pointer that is always NULL.
  */
+struct ludlc_csum;
+
+#if !CONFIG_LUDLC_NO_CSUM
 struct ludlc_csum {
 	const char *name;
 	/**
@@ -449,6 +459,7 @@ struct ludlc_csum {
 	 */
 	uint8_t octets;
 };
+#endif /* !CONFIG_LUDLC_NO_CSUM */
 
 /**
  * @struct ludlc_conn_cfg

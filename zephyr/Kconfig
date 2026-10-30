@@ -151,10 +151,20 @@ config LUDLC_DEFAULT_TTL
 	help
 	  Default retry count for queued packets.
 
+config LUDLC_NO_CSUM
+	bool "Build without frame checksums"
+	help
+	  Leave out all checksum code, for links whose transport checks the
+	  frames itself, such as CAN or an SPI controller with a CRC unit.
+	  No link then sends a checksum, the link arguments have no csum
+	  field, and a devicetree node may only name "none" in ludlc,csum.
+	  Both ends of a link must agree.
+
 config LUDLC_CSUM_BITS
 	int "Checksum type width (bits)"
 	range 8 64
 	default 16
+	depends on !LUDLC_NO_CSUM
 	help
 	  Bit-width of checksum type. Supported values: 8, 16, 32, 64.
 
@@ -218,7 +228,7 @@ config LUDLC_SERIAL_CONN
 	depends on SERIAL
 	# For the checksums in ludlc_zephyr_csum.c, and for an application
 	# that brings its own.
-	select CRC
+	select CRC if !LUDLC_NO_CSUM
 	select EVENTS
 	help
 	  Build LuDLC with serial (UART) connection support. A link delimits
@@ -280,7 +290,7 @@ config LUDLC_SPI_CONN
 	select LUDLC_FRAMING_RAW
 	# As for LUDLC_SERIAL_CONN: for the checksums in ludlc_zephyr_csum.c,
 	# and for an application that brings its own.
-	select CRC
+	select CRC if !LUDLC_NO_CSUM
 	select EVENTS
 	help
 	  Build LuDLC with support for links over an SPI bus driven by

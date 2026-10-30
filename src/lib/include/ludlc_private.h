@@ -518,7 +518,84 @@ static inline bool ludlc_chan_tag_bits_ok(unsigned int bits)
 #define CONFIG_LUDLC_SINGLE_CSUM	0
 #endif
 
-#if CONFIG_LUDLC_SINGLE_CSUM
+#if CONFIG_LUDLC_SINGLE_CSUM && CONFIG_LUDLC_NO_CSUM
+#error "CONFIG_LUDLC_SINGLE_CSUM runs one checksum, CONFIG_LUDLC_NO_CSUM none"
+#endif
+
+#if CONFIG_LUDLC_NO_CSUM
+/*
+ * No checksum in the build, so no link runs one. ludlc_csum_on() is always
+ * false and the compiler drops the code that computes a checksum. The other
+ * helpers are never called; they only let that code compile.
+ */
+
+/** @brief Whether @p alg runs at all. Never, in this build. */
+static inline bool ludlc_csum_on(const struct ludlc_csum *alg)
+{
+	(void)alg;
+	return false;
+}
+
+/** @brief How many octets the checksum takes on the wire: none. */
+static inline uint8_t ludlc_csum_octets(const struct ludlc_csum *alg)
+{
+	(void)alg;
+	return 0;
+}
+
+/** @brief Not called in this build. */
+static inline ludlc_csum_t ludlc_csum_tx_init(const struct ludlc_csum *alg)
+{
+	(void)alg;
+	return 0;
+}
+
+/** @brief Not called in this build. */
+static inline ludlc_csum_t ludlc_csum_tx(const struct ludlc_csum *alg,
+					 ludlc_csum_t csum,
+					 const uint8_t *data, size_t len)
+{
+	(void)alg;
+	(void)data;
+	(void)len;
+	return csum;
+}
+
+/** @brief Not called in this build. */
+static inline ludlc_csum_t ludlc_csum_tx_final(const struct ludlc_csum *alg,
+					       ludlc_csum_t csum)
+{
+	(void)alg;
+	return csum;
+}
+
+/** @brief Not called in this build. */
+static inline ludlc_csum_t ludlc_csum_rx_init(const struct ludlc_csum *alg)
+{
+	(void)alg;
+	return 0;
+}
+
+/** @brief Not called in this build. */
+static inline ludlc_csum_t ludlc_csum_rx(const struct ludlc_csum *alg,
+					 ludlc_csum_t csum,
+					 const uint8_t *data, size_t len)
+{
+	(void)alg;
+	(void)data;
+	(void)len;
+	return csum;
+}
+
+/** @brief Not called in this build. */
+static inline bool ludlc_csum_rx_ok(const struct ludlc_csum *alg,
+				    ludlc_csum_t csum)
+{
+	(void)alg;
+	(void)csum;
+	return true;
+}
+#elif CONFIG_LUDLC_SINGLE_CSUM
 #if !defined(LUDLC_PLATFORM_CSUM_OCTETS)
 #error "CONFIG_LUDLC_SINGLE_CSUM: the port provides no inline checksum"
 #endif

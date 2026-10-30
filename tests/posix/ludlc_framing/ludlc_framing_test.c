@@ -46,6 +46,11 @@
 
 static int fails;
 
+#if CONFIG_LUDLC_NO_CSUM
+/* A build without checksums: every link runs none. */
+#define ALG		NULL
+#define ALG_OCTETS	0
+#else
 /**
  * @brief A checksum to frame against: CRC-8/ATM, seeded zero, residual zero.
  *
@@ -72,6 +77,10 @@ static const struct ludlc_csum alg = {
 	.octets = 1,
 	.csum = sum8,
 };
+
+#define ALG		(&alg)
+#define ALG_OCTETS	alg.octets
+#endif
 
 /**
  * @brief A link as ludlc_connection_init() would leave it.
@@ -173,7 +182,7 @@ static ssize_t encode(const struct ludlc_framing *f,
 
 	encoder_load(fs, pay_sz);
 
-	len = ludlc_enc_fill(fs, &alg, buf, cap);
+	len = ludlc_enc_fill(fs, ALG, buf, cap);
 
 	/* Still busy means the frame did not fit in @p cap. */
 	left = ludlc_enc_busy(fs);
@@ -206,18 +215,18 @@ static void decode(const struct ludlc_framing *f, const uint8_t *frame,
 
 	fs = ludlc_framing_create(f);
 	ludlc_dec_init(fs);
-	ludlc_dec_prep(fs, &alg, got, (ludlc_frame_size_t)cap);
+	ludlc_dec_prep(fs, ALG, got, (ludlc_frame_size_t)cap);
 
 	for (i = 0; i < len;) {
 		bool done;
 
-		i += ludlc_dec_feed(fs, &alg, conn, &frame[i], len - i,
+		i += ludlc_dec_feed(fs, ALG, conn, &frame[i], len - i,
 				    &done);
 		if (!done)
 			continue;
 
 		on_packet(r, got, ludlc_dec_size(fs));
-		ludlc_dec_prep(fs, &alg, got,
+		ludlc_dec_prep(fs, ALG, got,
 			       f->needs_wire_len ? 0 : (ludlc_frame_size_t)cap);
 	}
 
@@ -300,7 +309,7 @@ static void roundtrip(const struct ludlc_framing *f)
 			continue;
 		}
 
-		said = f->wire_len(&alg, &hdr, sizeof(hdr), pay, pay_sz);
+		said = f->wire_len(ALG, &hdr, sizeof(hdr), pay, pay_sz);
 		/* COBS announces one code octet per 253 data octets, which
 		 * covers a zero in the checksum, so the frame may be shorter
 		 * and the transfer pads the rest.
@@ -332,7 +341,7 @@ static void raw_is_the_frame(void)
 	ssize_t len = encode(&ludlc_framing_raw, (ludlc_payload_size_t)want,
 			     wire, sizeof(wire));
 
-	if (len != (ssize_t)(sizeof(hdr) + want + alg.octets)) {
+	if (len != (ssize_t)(sizeof(hdr) + want + ALG_OCTETS)) {
 		printf("FAIL raw: %zu octets went out as %zd\n", want, len);
 		fails++;
 		return;
@@ -385,7 +394,7 @@ static void paused(const struct ludlc_framing *f)
 			goto out;
 		}
 
-		drained += ludlc_enc_fill(fs, &alg, other + drained, 16);
+		drained += ludlc_enc_fill(fs, ALG, other + drained, 16);
 	}
 
 	if (drained != (size_t)len || memcmp(wire, other, drained)) {
@@ -396,7 +405,7 @@ static void paused(const struct ludlc_framing *f)
 	}
 
 	/* The frame is out. A further call must not restart it. */
-	i = ludlc_enc_fill(fs, &alg, other, sizeof(other));
+	i = ludlc_enc_fill(fs, ALG, other, sizeof(other));
 
 	if (i || ludlc_enc_busy(fs)) {
 		printf("FAIL %s: the encoder took the frame up again, %zu "
@@ -458,6 +467,7 @@ static void padding(void)
 	}
 }
 
+#if !CONFIG_LUDLC_NO_CSUM
 /**
  * @brief Every bit of a raw frame flipped in turn, and none of them accepted.
  *
@@ -505,6 +515,7 @@ static void damage(void)
 	}
 #endif
 }
+#endif
 
 /**
  * @brief A frame that stopped part way is not a frame.
@@ -610,7 +621,7 @@ static void bounds(void)
 	 * sent, whoever announced it.
 	 */
 	decode(&ludlc_framing_raw, wire, (size_t)len,
-	       ludlc_frame_min_sz(&alg) - 1, sizeof(got), &conn, &r);
+	       ludlc_frame_min_sz(ALG) - 1, sizeof(got), &conn, &r);
 	if (r.count) {
 		printf("FAIL a frame below the minimum was accepted\n");
 		fails++;
@@ -744,7 +755,7 @@ static void side_by_side(void)
 		fs[i] = ludlc_framing_create(all[i]);
 		encoder_load(fs[i], (ludlc_payload_size_t)want);
 		ludlc_dec_init(fs[i]);
-		ludlc_dec_prep(fs[i], &alg, pkt[i],
+		ludlc_dec_prep(fs[i], ALG, pkt[i],
 			       (ludlc_frame_size_t)(all[i]->needs_wire_len ?
 						    len[i] : sizeof(pkt[i])));
 	}
@@ -763,7 +774,7 @@ static void side_by_side(void)
 				continue;
 
 			any = true;
-			ludlc_enc_fill(fs[i], &alg, &c, 1);
+			ludlc_enc_fill(fs[i], ALG, &c, 1);
 
 			if (sent[i] >= len[i]) {
 				printf("FAIL %s: interleaved, the frame "
@@ -785,7 +796,7 @@ static void side_by_side(void)
 
 			sent[i]++;
 
-			ludlc_dec_feed(fs[i], &alg, &conn[i], &c, 1, &done);
+			ludlc_dec_feed(fs[i], ALG, &conn[i], &c, 1, &done);
 			if (done)
 				on_packet(&r[i], pkt[i],
 					  ludlc_dec_size(fs[i]));
@@ -907,7 +918,10 @@ int main(void)
 
 	raw_is_the_frame();
 	padding();
+#if !CONFIG_LUDLC_NO_CSUM
+	/* Without a checksum nothing notices a flipped bit. */
 	damage();
+#endif
 	bounds();
 	same_packet();
 	side_by_side();
