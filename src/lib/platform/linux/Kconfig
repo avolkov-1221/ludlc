@@ -8,9 +8,9 @@
 # Copyright (C) 2025-2026 Andrey VOLKOV <andrey@volkov.fr> & LuDLC Contributors
 #
 # @details
-# The core module, the default checksum, the framings, the configfs front-end,
-# and the serdev and SPI transports. An out-of-tree build makes the same
-# choices in the Makefile beside this file, and in ludlc.mk for the framings.
+# The core module, the checksums, the framings, the configfs front-end, and
+# the serdev and SPI transports. An out-of-tree build makes the same choices
+# in the Makefile beside this file, and in ludlc.mk for the framings.
 
 config LUDLC_CORE
 	tristate "LuDLC core glue"
@@ -25,65 +25,61 @@ config LUDLC_CORE
 
 if LUDLC_CORE
 
-choice
-	prompt "Default frame checksum"
-	default LUDLC_CRC_DFLT_CCITT_PR0
-	help
-	  The checksum a link uses when nothing else names one: neither the
-	  crc= module parameter, a ludlc,csum firmware property nor a configfs
-	  write.
-
-	  Both ends of a link must agree on it, so this belongs to the network
-	  rather than to the driver. Change it only to match the peers.
-
-	  A link may run anything from 8 to 64 bits, so only the default needs
-	  a CRC library here; a link can be pointed at any other checksum,
-	  including one another module registers.
-
-config LUDLC_CRC_DFLT_CCITT_PR0
-	bool "CRC-16/KERMIT (crc16-ccitt-pr0)"
+# The checksums built into the core, for a link to name through the crc=
+# module parameter, a ludlc,csum firmware property or a configfs write. Each
+# selects the kernel CRC library it is computed with. Say N to all but one for
+# a core running a single checksum.
+config LUDLC_CRC_CCITT_PR0
+	bool "CRC-16/KERMIT checksum (crc16-ccitt-pr0)"
+	default y
 	select CRC_CCITT
 	help
 	  Reflected 0x1021 seeded with zero, computed by the kernel
-	  crc_ccitt_byte() and leaving residual zero at the far end. Two
-	  octets per frame. This is what the other LuDLC platforms send, so
-	  keep it unless the network has settled on something else.
+	  crc_ccitt() and leaving residual zero at the far end. Two octets per
+	  frame. This is what the other LuDLC platforms send.
 
-config LUDLC_CRC_DFLT_X25_PR1
-	bool "HDLC FCS-16 (crc16-x25-pr1)"
+config LUDLC_CRC_X25_PR1
+	bool "HDLC FCS-16 checksum (crc16-x25-pr1)"
+	default y
 	select CRC_CCITT
 	help
 	  The same reflected 0x1021, but seeded with all ones and
 	  complemented on output, as X.25 and PPP send it. The far end is
-	  left with residual 0xf0b8 rather than zero. Two octets per frame,
-	  and no wider a check than the choice above.
+	  left with residual 0xf0b8 rather than zero. Two octets per frame.
 
-config LUDLC_CRC_DFLT_CRC16_PR0
-	bool "CRC-16/ARC (crc16-pr0)"
+config LUDLC_CRC_CRC16_PR0
+	bool "CRC-16/ARC checksum (crc16-pr0)"
+	default y
 	select CRC16
 	help
-	  Reflected 0x8005 seeded with zero, computed by the kernel
-	  crc16_byte() and leaving residual zero. Two octets per frame. The
-	  other 16-bit CRC the kernel provides, for a network that has
-	  settled on this polynomial.
+	  Reflected 0x8005 seeded with zero, computed by the kernel crc16()
+	  and leaving residual zero. Two octets per frame.
 
-config LUDLC_CRC_DFLT_CRC32_PR0
-	bool "CRC-32, zero seed (crc32-ccitt-pr0)"
+config LUDLC_CRC_CRC32_PR0
+	bool "CRC-32 checksum, zero seed (crc32-ccitt-pr0)"
+	default y
 	select CRC32
 	help
 	  Reflected 0x04c11db7 seeded with zero, computed by the kernel
-	  crc32_le() and leaving residual zero. For a link that wants more
-	  than 16 bits of protection, at four octets per frame instead of
-	  two.
+	  crc32_le() and leaving residual zero. Four octets per frame, for a
+	  link that wants more than 16 bits of protection.
 
-config LUDLC_CRC_DFLT_NONE
-	bool "No checksum (none)"
+config LUDLC_CRC_DFLT
+	string "Default frame checksum"
+	default "crc16-ccitt-pr0" if LUDLC_CRC_CCITT_PR0
+	default "crc16-x25-pr1" if LUDLC_CRC_X25_PR1
+	default "crc16-pr0" if LUDLC_CRC_CRC16_PR0
+	default "crc32-ccitt-pr0" if LUDLC_CRC_CRC32_PR0
+	default "none"
 	help
-	  Frames carry no checksum: none is computed, sent or checked. For a
-	  network whose transports validate frames themselves, or whose links
-	  each choose a checksum of their own. Needs no CRC library.
+	  The checksum a link runs when nothing else names one: neither the
+	  crc= module parameter, a ludlc,csum firmware property nor a configfs
+	  write. Either "none" or the name of a checksum built above, by
+	  default the first one built. The core refuses to load with any
+	  other name.
 
-endchoice
+	  Both ends of a link must agree on it, so this belongs to the network
+	  rather than to the driver. Change it only to match the peers.
 
 # A build needs at least one framing, so HDLC stays on while it is the only
 # one left.

@@ -143,11 +143,18 @@ port, and restarting the link on the way out.
   `CONFIG_LUDLC_CORE` (same module or built-in object group).
 - Enable `CONFIG_LUDLC_SERDEV` for a link over a UART, `CONFIG_LUDLC_SPI_MASTER`
   for one over an SPI bus this system drives.
-- Pick the checksum a link runs when neither the `crc=` module parameter,
-  firmware nor configfs names one: `CONFIG_LUDLC_CRC_DFLT_*` in tree, or
-  `CONFIG_LUDLC_CRC_DFLT` in the `Makefile` out of tree. Both ends of a link
-  must agree on it. It belongs to the core rather than to a transport, every
-  transport choosing one the same way.
+- `CONFIG_LUDLC_CRC_CCITT_PR0`, `CONFIG_LUDLC_CRC_X25_PR1`,
+  `CONFIG_LUDLC_CRC_CRC16_PR0` and `CONFIG_LUDLC_CRC_CRC32_PR0` pick the
+  checksums built into the core, for firmware, configfs or `crc=` to name.
+  All four are on by default, each with its kernel CRC library; turn all but
+  one off for a core running a single checksum. Out of tree they are `y` or
+  `n`, in the `Makefile` or on the make command line, and each is on where the
+  kernel has its library.
+- `CONFIG_LUDLC_CRC_DFLT` names the checksum a link runs when neither the
+  `crc=` module parameter, firmware nor configfs names one: `none` or one of
+  those built, by default the first one built. Both ends of a link must agree
+  on it. It belongs to the core rather than to a transport, every transport
+  choosing one the same way.
 - `CONFIG_LUDLC_FRAMING_HDLC`, `CONFIG_LUDLC_FRAMING_COBS` and
   `CONFIG_LUDLC_FRAMING_RAW` pick the framings built into the core, all three
   by default and at least one always. The serdev transport needs HDLC or COBS,
@@ -171,12 +178,12 @@ wrong gives a link on which nothing ever arrives.
 | firmware | `ludlc,csum = "crc16-pr0"` | `ludlc,framing = "cobs"` | `ludlc,max-payload = <32>` |
 | configfs | `csum`, with `csum_available` | `framing`, with `framing_available` | `max_payload`, with `max_payload_available` |
 | parameter | `ludlc_core.crc=` | `<transport>.framing=` | `<transport>.max_payload=` |
-| default | `CONFIG_LUDLC_CRC_DFLT_*` | `hdlc`, `raw` over SPI | `CONFIG_LUDLC_MAX_PAYLOAD_SIZE` |
+| default | `CONFIG_LUDLC_CRC_DFLT` | `hdlc`, `raw` over SPI | `CONFIG_LUDLC_MAX_PAYLOAD_SIZE` |
 
 Where a checksum is chosen by name, `none` is also accepted, for a link that
 runs no checksum: none is computed, sent or checked, so the peer must be set
-the same way. `ludlc_core.crc=none`, or `CONFIG_LUDLC_CRC_DFLT_NONE` at build
-time, makes that the default of every link.
+the same way. `ludlc_core.crc=none`, or `CONFIG_LUDLC_CRC_DFLT="none"` at
+build time, makes that the default of every link.
 
 There are three. `cobs` stuffs the frame so that no zero occurs within it and
 ends it with one, which costs one octet per frame and one per 254 whatever the

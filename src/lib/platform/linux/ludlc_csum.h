@@ -30,20 +30,15 @@ struct device;
 /**
  * @brief The checksums the core provides, for a new link to point its args at.
  *
- * Each follows the kernel CRC library it is computed with, so a caller that
- * needs one must either depend on that config or supply its own descriptor.
- * No transport requires any of them.
+ * Each is built with its LUDLC_CRC_* option, the default always, so a caller
+ * that needs one must either depend on that option or supply its own
+ * descriptor. Declared whatever the build, for a module built outside the
+ * tree: one left out fails at link time. No transport requires any of them.
  */
-#if IS_ENABLED(CONFIG_CRC_CCITT)
 extern const struct ludlc_csum ludlc_crc16_ccitt_pr0;
 extern const struct ludlc_csum ludlc_crc16_x25_pr1;
-#endif
-#if IS_ENABLED(CONFIG_CRC16)
 extern const struct ludlc_csum ludlc_crc16_pr0;
-#endif
-#if IS_ENABLED(CONFIG_CRC32)
 extern const struct ludlc_csum ludlc_crc32_ccitt_pr0;
-#endif
 
 /**
  * @brief Register @p crc under its name so that the text interfaces can select

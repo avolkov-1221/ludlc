@@ -30,7 +30,8 @@
 
 #include "ludlc_csum.h"
 
-#if IS_ENABLED(CONFIG_CRC_CCITT)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CCITT_PR0) || \
+	IS_ENABLED(CONFIG_LUDLC_CRC_X25_PR1)
 /*
  * The kernel crc_ccitt() is the reflected 0x1021 table, which seeded with zero
  * is the CRC-16/KERMIT the other platforms send.
@@ -42,7 +43,7 @@ static ludlc_csum_t ludlc_crc16_ccitt_run(ludlc_csum_t csum, const u8 *data,
 }
 #endif
 
-#if IS_ENABLED(CONFIG_CRC16)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CRC16_PR0)
 /* CRC-16/ARC: reflected 0x8005, the other 16-bit CRC the kernel provides. */
 static ludlc_csum_t ludlc_crc16_run(ludlc_csum_t csum, const u8 *data,
 				    size_t len)
@@ -51,7 +52,7 @@ static ludlc_csum_t ludlc_crc16_run(ludlc_csum_t csum, const u8 *data,
 }
 #endif
 
-#if IS_ENABLED(CONFIG_CRC32)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CRC32_PR0)
 /* CRC-32/ISO-HDLC, for a link that needs more than 16 bits. */
 static ludlc_csum_t ludlc_crc32_run(ludlc_csum_t csum, const u8 *data,
 				    size_t len)
@@ -60,7 +61,7 @@ static ludlc_csum_t ludlc_crc32_run(ludlc_csum_t csum, const u8 *data,
 }
 #endif
 
-#if IS_ENABLED(CONFIG_CRC_CCITT)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_X25_PR1)
 /*
  * HDLC FCS-16, as X.25 and PPP send it: the same reflected 0x1021 as above,
  * but seeded with all ones and complemented on output, which leaves the
@@ -75,23 +76,25 @@ static ludlc_csum_t ludlc_x25_to_wire(ludlc_csum_t csum)
 #endif
 
 /*
- * The checksums a link can use, one choice per link. Which ones a build has
- * depends on the kernel CRC options, since each is computed with a library of
- * its own: no transport needs any of them, and none constrains the width
+ * The checksums a link can use, one choice per link. Which ones a build has is
+ * up to the LUDLC_CRC_* options, each following the kernel CRC library it is
+ * computed with: no transport needs any of them, and none constrains the width
  * beyond a whole number of octets, up to eight.
  *
  * Every residual below was computed and checked, since a descriptor declaring
  * the wrong one is unusable. Adding an entry means doing the same and stating
  * its width, which decides how many octets are sent.
  */
-#if IS_ENABLED(CONFIG_CRC_CCITT)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CCITT_PR0)
 const struct ludlc_csum ludlc_crc16_ccitt_pr0 = {
 	.name = "crc16-ccitt-pr0",
 	.octets = BITS_TO_BYTES(16),
 	.csum = ludlc_crc16_ccitt_run,
 };
 EXPORT_SYMBOL_GPL(ludlc_crc16_ccitt_pr0);
+#endif
 
+#if IS_ENABLED(CONFIG_LUDLC_CRC_X25_PR1)
 const struct ludlc_csum ludlc_crc16_x25_pr1 = {
 	.name = "crc16-x25-pr1",
 	.octets = BITS_TO_BYTES(16),
@@ -103,7 +106,7 @@ const struct ludlc_csum ludlc_crc16_x25_pr1 = {
 EXPORT_SYMBOL_GPL(ludlc_crc16_x25_pr1);
 #endif
 
-#if IS_ENABLED(CONFIG_CRC16)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CRC16_PR0)
 const struct ludlc_csum ludlc_crc16_pr0 = {
 	.name = "crc16-pr0",
 	.octets = BITS_TO_BYTES(16),
@@ -112,7 +115,7 @@ const struct ludlc_csum ludlc_crc16_pr0 = {
 EXPORT_SYMBOL_GPL(ludlc_crc16_pr0);
 #endif
 
-#if IS_ENABLED(CONFIG_CRC32)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CRC32_PR0)
 const struct ludlc_csum ludlc_crc32_ccitt_pr0 = {
 	.name = "crc32-ccitt-pr0",
 	.octets = BITS_TO_BYTES(32),
@@ -133,16 +136,16 @@ EXPORT_SYMBOL_GPL(ludlc_crc32_ccitt_pr0);
  * garbage.
  */
 static const struct ludlc_csum * const ludlc_crcs[] = {
-#if IS_ENABLED(CONFIG_CRC_CCITT)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CCITT_PR0)
 	&ludlc_crc16_ccitt_pr0,
 #endif
-#if IS_ENABLED(CONFIG_CRC16)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CRC16_PR0)
 	&ludlc_crc16_pr0,
 #endif
-#if IS_ENABLED(CONFIG_CRC_CCITT)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_X25_PR1)
 	&ludlc_crc16_x25_pr1,
 #endif
-#if IS_ENABLED(CONFIG_CRC32)
+#if IS_ENABLED(CONFIG_LUDLC_CRC_CRC32_PR0)
 	&ludlc_crc32_ccitt_pr0,
 #endif
 };
@@ -167,14 +170,14 @@ static LIST_HEAD(ludlc_crc_nodes);
 static DEFINE_MUTEX(ludlc_csum_lock);
 
 /*
- * One checksum for the whole network is the normal case, and this overrides
- * the one the build chose, for every link that does not name its own; "none"
- * leaves those links without one. An unknown name fails the module load
- * instead of silently using the wrong checksum on every link. Only a built-in
- * can be named here: anything registered comes from a module that must have
- * loaded after this one.
+ * One checksum for the whole network is the normal case: the one the build
+ * names in CONFIG_LUDLC_CRC_DFLT, or the one crc= names instead, for every
+ * link that does not name its own. "none" leaves those links without one. An
+ * unknown name fails the module load instead of silently using the wrong
+ * checksum on every link. Only a built-in can be named here: anything
+ * registered comes from a module that must have loaded after this one.
  */
-static char *ludlc_crc_param;
+static char *ludlc_crc_param = CONFIG_LUDLC_CRC_DFLT;
 module_param_named(crc, ludlc_crc_param, charp, 0444);
 MODULE_PARM_DESC(crc,
 	"checksum of a link firmware and configfs leave unset, or \"none\"");
@@ -544,26 +547,9 @@ int ludlc_csum_setup(void)
 		}
 	}
 
-	if (ludlc_crc_param) {
-		if (ludlc_crc_by_name(ludlc_crc_param, &ludlc_crc_dflt)) {
-			pr_err("ludlc: no checksum called \"%s\"\n",
-			       ludlc_crc_param);
-			return -EINVAL;
-		}
-	} else {
-#if IS_ENABLED(CONFIG_LUDLC_CRC_DFLT_X25_PR1)
-		ludlc_crc_dflt = &ludlc_crc16_x25_pr1;
-#elif IS_ENABLED(CONFIG_LUDLC_CRC_DFLT_CRC16_PR0)
-		ludlc_crc_dflt = &ludlc_crc16_pr0;
-#elif IS_ENABLED(CONFIG_LUDLC_CRC_DFLT_CRC32_PR0)
-		ludlc_crc_dflt = &ludlc_crc32_ccitt_pr0;
-#elif IS_ENABLED(CONFIG_LUDLC_CRC_DFLT_NONE)
-		ludlc_crc_dflt = NULL;
-#elif IS_ENABLED(CONFIG_CRC_CCITT)	/* CCITT_PR0, or no LuDLC Kconfig */
-		ludlc_crc_dflt = &ludlc_crc16_ccitt_pr0;
-#else
-#error "LuDLC: the default checksum needs its kernel CRC library"
-#endif
+	if (ludlc_crc_by_name(ludlc_crc_param, &ludlc_crc_dflt)) {
+		pr_err("ludlc: no checksum called \"%s\"\n", ludlc_crc_param);
+		return -EINVAL;
 	}
 
 	return 0;

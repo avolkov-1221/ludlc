@@ -36,25 +36,51 @@ $(error CONFIG_LUDLC_CONFIG_FS: y or n, not \
 	"$(CONFIG_LUDLC_CONFIG_FS)")
 endif
 
-# The checksum a link runs when neither the crc= module parameter, firmware nor
-# configfs names one. Both ends of a link must agree on it, so change it only
-# to match the peers. One of:
+# The checksums built into the core, for firmware, configfs or the crc=
+# parameter to name:
 #
-#   CCITT_PR0   CRC-16/KERMIT
-#   X25_PR1     HDLC FCS-16, as X.25 and PPP send it
-#   CRC16_PR0   CRC-16/ARC
-#   CRC32_PR0   CRC-32, zero seed
-#   NONE        no checksum
+#   CCITT_PR0   crc16-ccitt-pr0   CRC-16/KERMIT
+#   X25_PR1     crc16-x25-pr1     HDLC FCS-16, as X.25 and PPP send it
+#   CRC16_PR0   crc16-pr0         CRC-16/ARC
+#   CRC32_PR0   crc32-ccitt-pr0   CRC-32, zero seed
 #
-# Each but NONE needs its kernel CRC library, checked for below. A name outside
-# the list would leave the wrong checksum on every link, so stop rather than
-# let it through.
-CONFIG_LUDLC_CRC_DFLT ?= CCITT_PR0
+# Each is on where the target kernel has the CRC library it is computed with,
+# which is checked for below. A bool: y or n. Set all but one to n for a core
+# running a single checksum.
+ludlc-crcs := CCITT_PR0 X25_PR1 CRC16_PR0 CRC32_PR0
 
-ifeq ($(filter $(CONFIG_LUDLC_CRC_DFLT),\
-	CCITT_PR0 X25_PR1 CRC16_PR0 CRC32_PR0 NONE),)
-$(error CONFIG_LUDLC_CRC_DFLT: no checksum called \
-	"$(CONFIG_LUDLC_CRC_DFLT)")
+ludlc-crc-lib-CCITT_PR0 := CRC_CCITT
+ludlc-crc-lib-X25_PR1   := CRC_CCITT
+ludlc-crc-lib-CRC16_PR0 := CRC16
+ludlc-crc-lib-CRC32_PR0 := CRC32
+
+ludlc-crc-name-CCITT_PR0 := crc16-ccitt-pr0
+ludlc-crc-name-X25_PR1   := crc16-x25-pr1
+ludlc-crc-name-CRC16_PR0 := crc16-pr0
+ludlc-crc-name-CRC32_PR0 := crc32-ccitt-pr0
+
+CONFIG_LUDLC_CRC_CCITT_PR0 ?= $(if $(CONFIG_CRC_CCITT),y,n)
+CONFIG_LUDLC_CRC_X25_PR1   ?= $(if $(CONFIG_CRC_CCITT),y,n)
+CONFIG_LUDLC_CRC_CRC16_PR0 ?= $(if $(CONFIG_CRC16),y,n)
+CONFIG_LUDLC_CRC_CRC32_PR0 ?= $(if $(CONFIG_CRC32),y,n)
+
+$(foreach c,$(ludlc-crcs),$(if $(filter y n,$(CONFIG_LUDLC_CRC_$(c))),,\
+	$(error CONFIG_LUDLC_CRC_$(c): y or n, not "$(CONFIG_LUDLC_CRC_$(c))")))
+
+ludlc-crcs-on := $(foreach c,$(ludlc-crcs),\
+	$(if $(filter y,$(CONFIG_LUDLC_CRC_$(c))),$(c)))
+ludlc-crc-names := none $(foreach c,$(ludlc-crcs-on),$(ludlc-crc-name-$(c)))
+
+# The checksum a link runs when neither the crc= module parameter, firmware nor
+# configfs names one: "none" or the name of a checksum built above, by default
+# the first one built. Both ends of a link must agree on it, so change it only
+# to match the peers. The core would not load with any other name, so stop
+# rather than let it through.
+CONFIG_LUDLC_CRC_DFLT ?= $(or $(word 2,$(ludlc-crc-names)),none)
+
+ifeq ($(filter $(CONFIG_LUDLC_CRC_DFLT),$(ludlc-crc-names)),)
+$(error CONFIG_LUDLC_CRC_DFLT: "$(CONFIG_LUDLC_CRC_DFLT)" is not one of: \
+	$(ludlc-crc-names))
 endif
 
 # Header search paths and the defines a user of these headers must match,
@@ -64,7 +90,8 @@ LUDLC_SRC := $(KBUILD_EXTMOD)
 include $(LUDLC_SRC)/ludlc.mk
 
 ccflags-y += $(LUDLC_CCFLAGS)
-ccflags-y += -DCONFIG_LUDLC_CRC_DFLT_$(CONFIG_LUDLC_CRC_DFLT)=1
+ccflags-y += -DCONFIG_LUDLC_CRC_DFLT=\"$(CONFIG_LUDLC_CRC_DFLT)\"
+ccflags-y += $(foreach c,$(ludlc-crcs-on),-DCONFIG_LUDLC_CRC_$(c)=1)
 ccflags-$(CONFIG_LUDLC_CONFIG_FS) += -DCONFIG_LUDLC_CONFIG_FS=1
 
 ccflags-y += $(LUDLC_LINUX_COMPAT_CCFLAGS)
@@ -98,17 +125,6 @@ ludlc_core-$(CONFIG_LUDLC_CONFIG_FS) += ludlc_cfg.o ludlc_cfg_port.o
 
 obj-$(CONFIG_LUDLC_CORE) += ludlc_core.o
 
-# No transport needs a CRC library of its own: each checksum on offer follows
-# the library it is computed with, and the one below is only there for the
-# default to fall back on. Our `select` lines are inert out of tree - nothing
-# here parses the LuDLC Kconfig, so ask the target kernel plainly, rather than
-# leave an undefined CRC table to modpost.
-ludlc-crc-lib-CCITT_PR0 := CRC_CCITT
-ludlc-crc-lib-X25_PR1   := CRC_CCITT
-ludlc-crc-lib-CRC16_PR0 := CRC16
-ludlc-crc-lib-CRC32_PR0 := CRC32
-ludlc-crc-lib := $(ludlc-crc-lib-$(CONFIG_LUDLC_CRC_DFLT))
-
 # What each module needs from the target kernel. A target that only deletes
 # files is run without the kernel's .config, which would leave every CONFIG_
 # above empty and every check below wrong, so ask only when something is
@@ -117,13 +133,14 @@ ludlc-crc-lib := $(ludlc-crc-lib-$(CONFIG_LUDLC_CRC_DFLT))
 # module that is not being built has nothing to require.
 ifneq ($(CONFIG_MODULES),)
 
+# No transport needs a CRC library of its own, but each checksum built in
+# needs the one it is computed with. Our `select` lines are inert out of tree -
+# nothing here parses the LuDLC Kconfig, so ask the target kernel plainly,
+# rather than leave an undefined CRC table to modpost.
 ifneq ($(filter m y,$(CONFIG_LUDLC_CORE)),)
-ifneq ($(ludlc-crc-lib),)
-ifeq ($(CONFIG_$(ludlc-crc-lib)),)
-$(error LuDLC $(CONFIG_LUDLC_CRC_DFLT) needs \
-	CONFIG_$(ludlc-crc-lib) (y or m) in the target kernel)
-endif
-endif
+$(foreach c,$(ludlc-crcs-on),$(if $(CONFIG_$(ludlc-crc-lib-$(c))),,\
+	$(error LuDLC CONFIG_LUDLC_CRC_$(c) needs \
+		CONFIG_$(ludlc-crc-lib-$(c)) (y or m) in the target kernel)))
 endif
 
 # The defaults above already leave out a transport whose bus the kernel does
