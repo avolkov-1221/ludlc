@@ -42,7 +42,21 @@
 struct ludlc_framing;
 struct ludlc_framing_ops;
 
-/** @brief How many are built, which decides whether a lookup is needed. */
+/*
+ * A framing is built at 1. Kconfig leaves one that is not built undefined,
+ * so give it 0 here, which is what every test below reads.
+ */
+#ifndef CONFIG_LUDLC_FRAMING_HDLC
+#define CONFIG_LUDLC_FRAMING_HDLC	0
+#endif
+#ifndef CONFIG_LUDLC_FRAMING_COBS
+#define CONFIG_LUDLC_FRAMING_COBS	0
+#endif
+#ifndef CONFIG_LUDLC_FRAMING_RAW
+#define CONFIG_LUDLC_FRAMING_RAW	0
+#endif
+
+/** @brief How many are built, which decides whether a link dispatches. */
 #define LUDLC_FRAMING_COUNT				\
 	(CONFIG_LUDLC_FRAMING_HDLC +			\
 	 CONFIG_LUDLC_FRAMING_COBS +			\
@@ -53,6 +67,19 @@ struct ludlc_framing_ops;
 #endif
 
 /**
+ * @def LUDLC_FRAMING_DISPATCH
+ * @brief Whether a link reaches its framing through the descriptor it runs.
+ *
+ * Only with several framings built. With one, a port calls it by name and
+ * saves the pointer.
+ */
+#if LUDLC_FRAMING_COUNT > 1
+#define LUDLC_FRAMING_DISPATCH	1
+#else
+#define LUDLC_FRAMING_DISPATCH	0
+#endif
+
+/**
  * @struct ludlc_framing_state
  * @brief One link's framing state.
  *
@@ -60,16 +87,16 @@ struct ludlc_framing_ops;
  * @ref ludlc_framing_create and @ref ludlc_framing_destroy to allocate one
  * and the wrappers at the end of this header to work on it.
  *
- * With several framings built the state starts with the descriptor it runs,
- * which is what those wrappers dispatch on. With one there is nothing to
- * record, so this is an opaque handle on whatever the codec keeps.
+ * Where the wrappers dispatch (@ref LUDLC_FRAMING_DISPATCH), the state
+ * starts with the descriptor it runs. Elsewhere there is only one framing and
+ * nothing to record, so this is an opaque handle on whatever the codec keeps.
  */
 
 #define LUDLC_FS_LAST_PUBLIC_BIT	0
 
 struct ludlc_framing_state {
 	ludlc_platform_atomic_t flags;
-#if LUDLC_FRAMING_COUNT > 1
+#if LUDLC_FRAMING_DISPATCH
 	/**< The framing this link runs. Shared by all links running it. */
 	const struct ludlc_framing *fops;
 #endif
@@ -144,6 +171,27 @@ struct ludlc_framing_state {
 	LUDLC_FRAMING_OP_LIST(LUDLC_FRAMING_OP_INIT, name)		\
 	.create = ludlc_create_framing_##name,				\
 	.destroy = ludlc_destroy_framing_##name,
+
+/** @brief Export one operation of the codec @p name. */
+#define LUDLC_FRAMING_OP_EXPORT(name, ret, op, params)			\
+	EXPORT_SYMBOL_GPL(ludlc_##name##_##op);
+
+/**
+ * @def LUDLC_EXPORT_FRAMING
+ * @brief Export the operations of the framing @p name, where they are called
+ * by name from another module.
+ *
+ * Only in the Linux kernel, and only in a build carrying a single framing:
+ * the transports are modules of their own, and the wrappers below then call
+ * the codec directly rather than through the descriptor. A codec expands this
+ * once, after its ops table.
+ */
+#if defined(__KERNEL__) && !LUDLC_FRAMING_DISPATCH
+#define LUDLC_EXPORT_FRAMING(name)					\
+	LUDLC_FRAMING_OP_LIST(LUDLC_FRAMING_OP_EXPORT, name)
+#else
+#define LUDLC_EXPORT_FRAMING(name)
+#endif
 
 #if CONFIG_LUDLC_FRAMING_HDLC
 #include <ludlc_hdlc.h>
@@ -283,8 +331,11 @@ extern const struct ludlc_framing ludlc_framing_raw;
 /** @brief Every name ludlc_framing_lookup() accepts, for a listing. */
 #define LUDLC_FRAMING_NAMES	LUDLC_FRAMING_NAMES_DELIMITED " raw"
 
-/* A lookup by name is only useful when there is more than one framing. */
-#if LUDLC_FRAMING_COUNT > 1
+/*
+ * In ludlc_framing.c, which a port that never names a framing leaves out of a
+ * build carrying a single one. A port that takes the framing by name, from
+ * firmware or from the user, builds it whatever the count.
+ */
 
 /**
  * @brief Turn a name into a framing descriptor.
@@ -300,8 +351,6 @@ const struct ludlc_framing *ludlc_framing_lookup(const char *name);
  * @return The framing there, or NULL once @p i is past the last one.
  */
 const struct ludlc_framing *ludlc_framing_at(unsigned int i);
-
-#endif /* LUDLC_FRAMING_COUNT > 1 */
 
 /**
  * @brief What a transport gets when it names no framing.
@@ -337,11 +386,11 @@ const struct ludlc_framing *ludlc_framing_or_default(
 
 /*
  * How the wrappers below reach the framing, and how a transport reads its
- * descriptor. With more than one built, through the pointer the state carries.
- * With one, by the name of that framing, which makes the call direct and
- * leaves the state with nothing to carry.
+ * descriptor. Where they dispatch, through the pointer the state carries.
+ * Elsewhere, by the name of the one framing built, which makes the call direct
+ * and leaves the state with nothing to carry.
  */
-#if LUDLC_FRAMING_COUNT > 1
+#if LUDLC_FRAMING_DISPATCH
 
 #define LUDLC_FS_OP(fs, op)	((fs)->fops->ops->op)
 #define LUDLC_FRAMING_NEW(framing)					\
@@ -371,7 +420,7 @@ const struct ludlc_framing *ludlc_framing_or_default(
 #define LUDLC_FRAMING_DEL(fs)	LUDLC_FRAMING_ONLY_DEL(fs)
 #define LUDLC_FS_FRAMING(fs)	((void)(fs), ludlc_framing_default())
 
-#endif /* LUDLC_FRAMING_COUNT > 1 */
+#endif /* LUDLC_FRAMING_DISPATCH */
 
 /**
  * @brief Allocate the framing state for one link.

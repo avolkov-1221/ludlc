@@ -144,6 +144,25 @@ $(error LuDLC SPI transport needs \
 endif
 endif
 
+# A transport also needs a framing it can carry, which our Kconfig says with
+# `depends on` and `select`: the serdev one a framing that delimits itself, the
+# SPI one the raw frame it falls back on. Left to the compiler, the second
+# shows up as an undeclared ludlc_framing_raw.
+ifneq ($(filter m y,$(CONFIG_LUDLC_SERDEV)),)
+ifeq ($(filter y,\
+	$(CONFIG_LUDLC_FRAMING_HDLC) $(CONFIG_LUDLC_FRAMING_COBS)),)
+$(error LuDLC serdev transport needs CONFIG_LUDLC_FRAMING_HDLC or \
+	CONFIG_LUDLC_FRAMING_COBS; CONFIG_LUDLC_SERDEV=n builds without it)
+endif
+endif
+
+ifneq ($(filter m y,$(CONFIG_LUDLC_SPI_MASTER)),)
+ifeq ($(filter y,$(CONFIG_LUDLC_FRAMING_RAW)),)
+$(error LuDLC SPI transport needs CONFIG_LUDLC_FRAMING_RAW; \
+	CONFIG_LUDLC_SPI_MASTER=n builds without it)
+endif
+endif
+
 ifeq ($(CONFIG_LUDLC_CONFIG_FS),y)
 ifeq ($(CONFIG_CONFIGFS_FS),)
 $(error LuDLC configfs front-end needs \

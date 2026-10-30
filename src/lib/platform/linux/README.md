@@ -148,6 +148,12 @@ port, and restarting the link on the way out.
   `CONFIG_LUDLC_CRC_DFLT` in the `Makefile` out of tree. Both ends of a link
   must agree on it. It belongs to the core rather than to a transport, every
   transport choosing one the same way.
+- `CONFIG_LUDLC_FRAMING_HDLC`, `CONFIG_LUDLC_FRAMING_COBS` and
+  `CONFIG_LUDLC_FRAMING_RAW` pick the framings built into the core, all three
+  by default and at least one always. The serdev transport needs HDLC or COBS,
+  the SPI transport RAW. Out of tree they are `y` or `n`, in `ludlc.mk` or on
+  the make command line, and a module built against LuDLC must be given the
+  same ones, as they decide the shape of the framing state.
 - `CONFIG_LUDLC_CONFIG_FS` builds the configfs front-end of the core and of
   every transport. It is on by default wherever the kernel has configfs; turn
   it off to take links from firmware and module parameters only. Out of tree

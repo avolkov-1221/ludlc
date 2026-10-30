@@ -9,8 +9,9 @@
  *
  * @details
  * Each framing describes itself in its own file: ludlc_hdlc.c, ludlc_cobs.c
- * and ludlc_raw.c. This file only holds the list a link is opened from, and
- * a build with a single framing does not compile it.
+ * and ludlc_raw.c. This file only holds the list a link is opened from. A
+ * port that never names a framing leaves it out of a build carrying a single
+ * one; a port that takes the framing by name builds it whatever the count.
  */
 
 #ifdef __KERNEL__

@@ -42,18 +42,36 @@ override CONFIG_LUDLC_MT := 1
 # CONFIG_LUDLC_COMMON_CHAN_TAG is left out.
 override CONFIG_LUDLC_MULTI_CONN := 1
 
-# Framings compiled into the drivers. All three, because a port takes its
-# framing from firmware or configfs at runtime and the driver offers the list
-# to userspace. Set one to 0 to leave it out; at least one has to stay.
-CONFIG_LUDLC_FRAMING_HDLC ?= 1
-CONFIG_LUDLC_FRAMING_COBS ?= 1
-CONFIG_LUDLC_FRAMING_RAW  ?= 1
+# Framings compiled into the drivers, as the LUDLC_FRAMING_* Kconfig options
+# pick them in tree. All three by default, because a port takes its framing
+# from firmware or configfs at runtime and the driver offers the list to
+# userspace. Each is y or n; at least one has to stay. The serdev transport
+# needs HDLC or COBS, the SPI transport RAW. They decide the shape of the
+# framing state, hence here rather than in the Makefile.
+CONFIG_LUDLC_FRAMING_HDLC ?= y
+CONFIG_LUDLC_FRAMING_COBS ?= y
+CONFIG_LUDLC_FRAMING_RAW  ?= y
+
+# Any other value, such as 1, would build a framing the headers do not
+# declare. In tree, Kconfig leaves a framing that is off empty, which passes.
+ifneq ($(filter-out y n,$(CONFIG_LUDLC_FRAMING_HDLC) \
+		$(CONFIG_LUDLC_FRAMING_COBS) $(CONFIG_LUDLC_FRAMING_RAW)),)
+$(error CONFIG_LUDLC_FRAMING_HDLC, _COBS and _RAW: y or n)
+endif
+
+ludlc-ccflags-$(CONFIG_LUDLC_FRAMING_HDLC) += -DCONFIG_LUDLC_FRAMING_HDLC=1
+ludlc-ccflags-$(CONFIG_LUDLC_FRAMING_COBS) += -DCONFIG_LUDLC_FRAMING_COBS=1
+ludlc-ccflags-$(CONFIG_LUDLC_FRAMING_RAW)  += -DCONFIG_LUDLC_FRAMING_RAW=1
 
 # Framing objects preallocated per framing. None by default: which framings
 # the ports end up running is not known until they are configured, so
 # preallocating for all three would hold memory that mostly goes unused, and
 # the kernel has a heap to take them from instead.
 CONFIG_LUDLC_STATIC_FRAMING_NUM ?= 0
+
+# The drivers take a framing by name, from firmware, module parameters and
+# configfs, so the core keeps the lookup by name whatever the count.
+LUDLC_FRAMING_BY_NAME := y
 
 # The core's file list and the version, shared by every make-based build.
 include $(LUDLC_SRC)/src/lib/ludlc-core.mk
@@ -67,9 +85,7 @@ LUDLC_CCFLAGS :=							\
 	-DCONFIG_LUDLC_MAX_PAYLOAD_SIZE=$(CONFIG_LUDLC_MAX_PAYLOAD_SIZE) \
 	-DCONFIG_LUDLC_PAYLOAD_BITS=$(CONFIG_LUDLC_PAYLOAD_BITS)	\
 	-DCONFIG_LUDLC_CHANNEL_BITS=$(CONFIG_LUDLC_CHANNEL_BITS)	\
-	-DCONFIG_LUDLC_FRAMING_HDLC=$(CONFIG_LUDLC_FRAMING_HDLC)	\
-	-DCONFIG_LUDLC_FRAMING_COBS=$(CONFIG_LUDLC_FRAMING_COBS)	\
-	-DCONFIG_LUDLC_FRAMING_RAW=$(CONFIG_LUDLC_FRAMING_RAW)		\
+	$(ludlc-ccflags-y)						\
 	-DCONFIG_LUDLC_STATIC_FRAMING_NUM=$(CONFIG_LUDLC_STATIC_FRAMING_NUM) \
 	$(LUDLC_VERSION_CFLAGS)
 

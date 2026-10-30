@@ -8,9 +8,9 @@
 # Copyright (C) 2025-2026 Andrey VOLKOV <andrey@volkov.fr> & LuDLC Contributors
 #
 # @details
-# The core module, the default checksum, the configfs front-end, and the serdev
-# and SPI transports. An out-of-tree build makes the same choices in the
-# Makefile beside this file.
+# The core module, the default checksum, the framings, the configfs front-end,
+# and the serdev and SPI transports. An out-of-tree build makes the same
+# choices in the Makefile beside this file, and in ludlc.mk for the framings.
 
 config LUDLC_CORE
 	tristate "LuDLC core glue"
@@ -85,6 +85,37 @@ config LUDLC_CRC_DFLT_NONE
 
 endchoice
 
+# A build needs at least one framing, so HDLC stays on while it is the only
+# one left.
+config LUDLC_FRAMING_HDLC
+	bool "HDLC framing" if LUDLC_FRAMING_COBS || LUDLC_FRAMING_RAW
+	default y
+	help
+	  Delimit a frame with a start octet, and escape that octet and the
+	  escape octet where they occur inside the frame. A frame grows by one
+	  octet per occurrence, so the worst case is twice its length. What
+	  the serdev transport runs unless told otherwise.
+
+	  A build needs at least one framing: this one stays on while the
+	  other two are off.
+
+config LUDLC_FRAMING_COBS
+	bool "COBS framing"
+	default y
+	help
+	  Delimit a frame with a zero octet and remove that octet from inside
+	  the frame, so a frame grows by one octet per 254 rather than by its
+	  content. Both transports can carry it.
+
+config LUDLC_FRAMING_RAW
+	bool "Raw framing"
+	default y
+	help
+	  Send the frame unchanged, with no delimiter. Usable only where the
+	  transport delimits frames itself, which here means SPI, where the
+	  length is announced before each frame. The SPI transport runs it
+	  unless told otherwise, and so selects it.
+
 config LUDLC_CONFIG_FS
 	bool "configfs front-end"
 	depends on CONFIGFS_FS=y || (CONFIGFS_FS=m && LUDLC_CORE=m)
@@ -105,6 +136,9 @@ endif
 config LUDLC_SERDEV
 	tristate "LuDLC serdev transport"
 	depends on LUDLC_CORE && SERIAL_DEV_BUS
+	# A port hands over a stream of octets: the frames must delimit
+	# themselves.
+	depends on LUDLC_FRAMING_HDLC || LUDLC_FRAMING_COBS
 	help
 	  Serial transport implementation for LuDLC using the Linux serdev
 	  subsystem.
@@ -114,13 +148,17 @@ config LUDLC_SERDEV
 	  costs a fixed octet per frame rather than one per reserved octet in
 	  it. Both ends must agree, so a link takes its framing from the
 	  "framing" module parameter, a "ludlc,framing" firmware property or a
-	  configfs write, and falls back on the escaping.
+	  configfs write, and falls back on the escaping, or on COBS in a
+	  build without it.
 
 	  Say M here to build it as a module, ludlc_serdev.
 
 config LUDLC_SPI_MASTER
 	tristate "LuDLC SPI master transport"
 	depends on LUDLC_CORE && SPI_MASTER
+	# What a link here falls back on when nothing names a framing: the
+	# announced length already delimits the frame.
+	select LUDLC_FRAMING_RAW
 	help
 	  Transport for a LuDLC link to a peer on an SPI bus this system
 	  drives. Every exchange says how long its frame is before sending it,

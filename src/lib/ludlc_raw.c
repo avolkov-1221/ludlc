@@ -320,6 +320,7 @@ ludlc_payload_size_t ludlc_raw_dec_size(const struct ludlc_framing_state *fs)
 static const struct ludlc_framing_ops ludlc_framing_raw_ops = {
 	LUDLC_FRAMING_OPS(raw)
 };
+LUDLC_EXPORT_FRAMING(raw)
 
 static ludlc_frame_size_t
 framing_raw_encoded_max(const struct ludlc_connection *conn,
@@ -429,7 +430,7 @@ struct ludlc_framing_state *ludlc_create_framing_raw(void)
 	 * returns anything, so clear both state machines.
 	 */
 	memset(state, 0, sizeof(*state));
-#if LUDLC_FRAMING_COUNT	> 1
+#if LUDLC_FRAMING_DISPATCH
 	state->base.fops = &ludlc_framing_raw;
 #endif
 	return &state->base;

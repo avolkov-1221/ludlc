@@ -26,9 +26,10 @@
 #include <ludlc_framing.h>
 #include <ludlc_private.h>
 
-/* Every port compiles all three framings and picks between them with the
- * CONFIG_LUDLC_FRAMING_* values, so one left out of a build compiles to
- * nothing rather than being dropped from the source list.
+/*
+ * Nothing here tests CONFIG_LUDLC_FRAMING_HDLC: a build without the framing
+ * drops this file from its source list, as ludlc-core.mk and ludlc-core.cmake
+ * do.
  */
 
 /**
@@ -450,6 +451,7 @@ ludlc_payload_size_t ludlc_hdlc_dec_size(const struct ludlc_framing_state *fs)
 static const struct ludlc_framing_ops ludlc_framing_hdlc_ops = {
 	LUDLC_FRAMING_OPS(hdlc)
 };
+LUDLC_EXPORT_FRAMING(hdlc)
 
 static ludlc_frame_size_t
 framing_hdlc_encoded_max(const struct ludlc_connection *conn,
@@ -546,7 +548,7 @@ struct ludlc_framing_state *ludlc_create_framing_hdlc(void)
 	/* A reused slot still holds the last link's data, so clear all. */
 	memset(state, 0, sizeof(*state));
 
-#if LUDLC_FRAMING_COUNT	> 1
+#if LUDLC_FRAMING_DISPATCH
 	state->base.fops = &ludlc_framing_hdlc;
 #endif
 	return &state->base;

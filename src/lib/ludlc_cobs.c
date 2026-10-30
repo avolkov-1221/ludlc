@@ -564,6 +564,7 @@ ludlc_payload_size_t ludlc_cobs_dec_size(const struct ludlc_framing_state *fs)
 static const struct ludlc_framing_ops ludlc_framing_cobs_ops = {
 	LUDLC_FRAMING_OPS(cobs)
 };
+LUDLC_EXPORT_FRAMING(cobs)
 
 static ludlc_frame_size_t
 framing_cobs_encoded_max(const struct ludlc_connection *conn,
@@ -682,7 +683,7 @@ struct ludlc_framing_state *ludlc_create_framing_cobs(void)
 	 */
 	memset(state, 0, sizeof(*state));
 
-#if LUDLC_FRAMING_COUNT	> 1
+#if LUDLC_FRAMING_DISPATCH
 	state->base.fops = &ludlc_framing_cobs;
 #endif
 	return &state->base;

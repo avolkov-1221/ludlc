@@ -69,7 +69,10 @@ LUDLC_CORE_NAMES += \
 	$(if $(call ludlc-framing-on,$(CONFIG_LUDLC_FRAMING_RAW)),ludlc_raw.c)
 
 # ludlc_framing.c turns a name into one of the framings built, which a port
-# carrying a single one has nothing to do with.
-LUDLC_CORE_NAMES += $(if $(word 2,$(LUDLC_FRAMINGS_ON)),ludlc_framing.c)
+# carrying a single one has nothing to do with - unless it takes the framing by
+# name all the same, from firmware or from the user. Such a port sets
+# LUDLC_FRAMING_BY_NAME to y.
+LUDLC_CORE_NAMES += $(if $(word 2,$(LUDLC_FRAMINGS_ON))$(filter y,\
+	$(LUDLC_FRAMING_BY_NAME)),ludlc_framing.c)
 
 LUDLC_CORE_SRCS := $(addprefix $(LUDLC_LIB_DIR)/,$(LUDLC_CORE_NAMES))
