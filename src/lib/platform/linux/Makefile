@@ -26,6 +26,16 @@ CONFIG_LUDLC_CORE       ?= m
 CONFIG_LUDLC_SERDEV     ?= $(if $(CONFIG_SERIAL_DEV_BUS),m,n)
 CONFIG_LUDLC_SPI_MASTER ?= $(if $(CONFIG_SPI_MASTER),m,n)
 
+# The configfs front-end of the core and of every transport. On by default
+# wherever the target kernel has configfs; set it to n to take links from
+# firmware and module parameters only, configfs or not. A bool: y or n.
+CONFIG_LUDLC_CONFIG_FS  ?= $(if $(CONFIG_CONFIGFS_FS),y,n)
+
+ifeq ($(filter y n,$(CONFIG_LUDLC_CONFIG_FS)),)
+$(error CONFIG_LUDLC_CONFIG_FS: y or n, not \
+	"$(CONFIG_LUDLC_CONFIG_FS)")
+endif
+
 # The checksum a link runs when neither the crc= module parameter, firmware nor
 # configfs names one. Both ends of a link must agree on it, so change it only
 # to match the peers. One of:
@@ -55,6 +65,7 @@ include $(LUDLC_SRC)/ludlc.mk
 
 ccflags-y += $(LUDLC_CCFLAGS)
 ccflags-y += -DCONFIG_LUDLC_CRC_DFLT_$(CONFIG_LUDLC_CRC_DFLT)=1
+ccflags-$(CONFIG_LUDLC_CONFIG_FS) += -DCONFIG_LUDLC_CONFIG_FS=1
 
 ccflags-y += $(LUDLC_LINUX_COMPAT_CCFLAGS)
 
@@ -80,10 +91,10 @@ ludlc_core-y := $(addprefix ../../,$(LUDLC_CORE_NAMES:.c=.o))	\
 		ludlc_bus.o					\
 		ludlc_csum.o
 
-# configfs front-end: only on kernels that provide configfs. The bus device
-# nodes (ludlc_cfg.o) and the port directory every transport shares
+# configfs front-end, with CONFIG_LUDLC_CONFIG_FS. The bus device nodes
+# (ludlc_cfg.o) and the port directory every transport shares
 # (ludlc_cfg_port.o) belong to the link rather than to whatever carries it.
-ludlc_core-$(CONFIG_CONFIGFS_FS) += ludlc_cfg.o ludlc_cfg_port.o
+ludlc_core-$(CONFIG_LUDLC_CONFIG_FS) += ludlc_cfg.o ludlc_cfg_port.o
 
 obj-$(CONFIG_LUDLC_CORE) += ludlc_core.o
 
@@ -133,18 +144,25 @@ $(error LuDLC SPI transport needs \
 endif
 endif
 
+ifeq ($(CONFIG_LUDLC_CONFIG_FS),y)
+ifeq ($(CONFIG_CONFIGFS_FS),)
+$(error LuDLC configfs front-end needs \
+	CONFIG_CONFIGFS_FS (y or m) in the target kernel)
+endif
+endif
+
 endif
 
 # Serial transport: the serdev driver (ludlc_serdev_drv.o) plus its optional
-# configfs front-end, built only on kernels that provide configfs.
+# configfs front-end.
 ludlc_serdev-y := ludlc_serdev_drv.o
-ludlc_serdev-$(CONFIG_CONFIGFS_FS) += ludlc_serdev_cfg.o
+ludlc_serdev-$(CONFIG_LUDLC_CONFIG_FS) += ludlc_serdev_cfg.o
 
 obj-$(CONFIG_LUDLC_SERDEV) += ludlc_serdev.o
 
 # SPI transport: a link to a peer on a bus this system drives, plus its
-# optional configfs front-end, built only on kernels that provide configfs.
+# optional configfs front-end.
 ludlc_spi_master-y := ludlc_spi_master_drv.o
-ludlc_spi_master-$(CONFIG_CONFIGFS_FS) += ludlc_spi_cfg.o
+ludlc_spi_master-$(CONFIG_LUDLC_CONFIG_FS) += ludlc_spi_cfg.o
 
 obj-$(CONFIG_LUDLC_SPI_MASTER) += ludlc_spi_master.o

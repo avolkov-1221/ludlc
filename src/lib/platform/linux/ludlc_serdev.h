@@ -143,7 +143,7 @@ static inline bool ludlc_serdev_framing_ok(const struct ludlc_framing *framing)
 	return !framing->needs_wire_len;
 }
 
-#if IS_ENABLED(CONFIG_CONFIGFS_FS)
+#if IS_ENABLED(CONFIG_LUDLC_CONFIG_FS)
 bool ludlc_serdev_cfg_apply(struct device *dev, ludlc_platform_args_t *args);
 void ludlc_serdev_cfg_bind(struct device *dev, struct ludlc_connection *conn);
 void ludlc_serdev_cfg_unbind(struct device *dev);

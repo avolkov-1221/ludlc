@@ -316,7 +316,7 @@ void ludlc_driver_unregister(struct ludlc_driver *ldrv);
 	module_driver(__ludlc_driver, ludlc_driver_register, \
 		      ludlc_driver_unregister)
 
-#if IS_REACHABLE(CONFIG_CONFIGFS_FS)
+#if IS_ENABLED(CONFIG_LUDLC_CONFIG_FS)
 #include <linux/configfs.h>
 
 /**

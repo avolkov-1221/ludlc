@@ -8,8 +8,9 @@
 # Copyright (C) 2025-2026 Andrey VOLKOV <andrey@volkov.fr> & LuDLC Contributors
 #
 # @details
-# The core module, the default checksum, and the serdev and SPI transports. An
-# out-of-tree build makes the same choices in the Makefile beside this file.
+# The core module, the default checksum, the configfs front-end, and the serdev
+# and SPI transports. An out-of-tree build makes the same choices in the
+# Makefile beside this file.
 
 config LUDLC_CORE
 	tristate "LuDLC core glue"
@@ -83,6 +84,21 @@ config LUDLC_CRC_DFLT_NONE
 	  each choose a checksum of their own. Needs no CRC library.
 
 endchoice
+
+config LUDLC_CONFIG_FS
+	bool "configfs front-end"
+	depends on CONFIGFS_FS=y || (CONFIGFS_FS=m && LUDLC_CORE=m)
+	default y
+	help
+	  Lets user space describe a link, and the devices it carries, under
+	  /sys/kernel/config, for a port that firmware does not describe or
+	  leaves disabled. One switch for the core and every transport.
+
+	  Say N to take links from firmware and module parameters only, even
+	  on a kernel with configfs. A serdev port that firmware leaves
+	  disabled is then left alone.
+
+	  A core built into the kernel needs configfs built in as well.
 
 endif
 

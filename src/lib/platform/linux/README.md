@@ -13,16 +13,15 @@ it. It builds three modules.
     being locks, timers, TX requests and the helpers a transport uses for a
     system transition, and the module entry point
   - `ludlc_csum.o`: the checksums a link can run
-  - `ludlc_cfg.o`: configfs front-end for describing bus devices, built only
-    where the kernel provides configfs
+  - `ludlc_cfg.o`: configfs front-end for describing bus devices, built with
+    `CONFIG_LUDLC_CONFIG_FS`
   - `ludlc_cfg_port.o`: the configfs port directory every transport shares,
     being what a link is made of rather than what carries it
 - `ludlc_serdev` — serial transport built on `serdev`
   - `ludlc_serdev_drv.o`: the driver, matching `ludlc,serdev` from a DT node
     or from ACPI through the generic `PRP0001` device
   - `ludlc_serdev_cfg.o`: the UART's own configfs attributes under
-    `/sys/kernel/config/ludlc-serdev`, built only where the kernel provides
-    configfs
+    `/sys/kernel/config/ludlc-serdev`, built with `CONFIG_LUDLC_CONFIG_FS`
 - `ludlc_spi_master` — transport for a peer on an SPI bus this system drives
   - `ludlc_spi_master_drv.o`: the driver, matching `ludlc,spi`
   - `ludlc_spi_cfg.o`: the exchange's own configfs attributes under
@@ -149,6 +148,10 @@ port, and restarting the link on the way out.
   `CONFIG_LUDLC_CRC_DFLT` in the `Makefile` out of tree. Both ends of a link
   must agree on it. It belongs to the core rather than to a transport, every
   transport choosing one the same way.
+- `CONFIG_LUDLC_CONFIG_FS` builds the configfs front-end of the core and of
+  every transport. It is on by default wherever the kernel has configfs; turn
+  it off to take links from firmware and module parameters only. Out of tree
+  it is `y` or `n`, in the `Makefile` or on the make command line.
 
 ## What both ends have to agree on
 

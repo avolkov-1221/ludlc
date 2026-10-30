@@ -155,7 +155,7 @@ static inline bool ludlc_spi_framing_ok(const struct ludlc_framing *framing)
 	return framing->wire_len != NULL;
 }
 
-#if IS_ENABLED(CONFIG_CONFIGFS_FS)
+#if IS_ENABLED(CONFIG_LUDLC_CONFIG_FS)
 bool ludlc_spi_cfg_apply(struct device *dev, ludlc_platform_args_t *args);
 void ludlc_spi_cfg_bind(struct device *dev, struct ludlc_connection *conn);
 void ludlc_spi_cfg_unbind(struct device *dev);

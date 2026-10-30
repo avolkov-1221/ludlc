@@ -828,7 +828,7 @@ static int ludlc_serdev_probe(struct serdev_device *serdev)
 	 * without it there is nothing this driver can do with the port.
 	 */
 	if (!ludlc_serdev_fw_enabled(serdev)) {
-		if (!IS_ENABLED(CONFIG_CONFIGFS_FS))
+		if (!IS_ENABLED(CONFIG_LUDLC_CONFIG_FS))
 			return -ENODEV;
 
 		ludlc_serdev_cfg_bind(&serdev->dev, NULL);
