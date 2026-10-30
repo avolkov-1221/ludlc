@@ -533,6 +533,14 @@ int ludlc_spi_slave_connection_create(const ludlc_platform_args_t *args,
 		return -EINVAL;
 	}
 #endif
+#if IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM)
+	/* The framings compute the checksum of the build, whatever is named. */
+	if (args->csum && args->csum != LUDLC_SINGLE_CSUM_ALG) {
+		LUDLC_LOG_ERROR("The build computes %s only",
+				LUDLC_SINGLE_CSUM_ALG->name);
+		return -EINVAL;
+	}
+#endif
 
 	/*
 	 * The exchange announces a frame before encoding it, so a framing
@@ -676,7 +684,9 @@ void ludlc_default_spi_slave_platform_args(ludlc_platform_args_t *args)
 #else
 	static const ludlc_platform_args_t def_args = {
 		.dev = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(spi1)),
-#if !CONFIG_LUDLC_NO_CSUM
+#if IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM)
+		.csum = LUDLC_SINGLE_CSUM_ALG,
+#elif !CONFIG_LUDLC_NO_CSUM
 		.csum = &ludlc_crc16_ccitt_pr0,
 #endif
 		.thread = {

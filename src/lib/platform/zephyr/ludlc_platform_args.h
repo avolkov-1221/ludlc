@@ -154,6 +154,25 @@ extern const struct ludlc_csum ludlc_crc32_ccitt_pr0;
 #endif
 
 /** @} */
+
+#if IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM)
+/**
+ * @def LUDLC_SINGLE_CSUM_ALG
+ * @brief The checksum of a build with CONFIG_LUDLC_SINGLE_CSUM.
+ *
+ * The only one @c csum above may name, other than NULL. The application
+ * computes it, see ludlc_platform.h.
+ */
+#if IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM_CRC16_X25_PR1)
+#define LUDLC_SINGLE_CSUM_ALG	(&ludlc_crc16_x25_pr1)
+#elif IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM_CRC16_PR0)
+#define LUDLC_SINGLE_CSUM_ALG	(&ludlc_crc16_pr0)
+#elif IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM_CRC32_CCITT_PR0)
+#define LUDLC_SINGLE_CSUM_ALG	(&ludlc_crc32_ccitt_pr0)
+#else
+#define LUDLC_SINGLE_CSUM_ALG	(&ludlc_crc16_ccitt_pr0)
+#endif
+#endif /* CONFIG_LUDLC_SINGLE_CSUM */
 #endif /* !CONFIG_LUDLC_NO_CSUM */
 
 /**

@@ -12,3 +12,7 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(ludlc_module_smoke)
 
 target_sources(app PRIVATE src/main.c)
+
+# ludlc_app_csum.h, for a build with CONFIG_LUDLC_SINGLE_CSUM. The framings
+# of the module include it, so it goes on the include path of every library.
+zephyr_include_directories(include)

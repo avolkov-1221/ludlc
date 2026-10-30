@@ -111,12 +111,35 @@ extern const struct ludlc_framing ludlc_framing_raw;
 			      DT_STRING_TOKEN(node_id, ludlc_csum))),	\
 		    (&ludlc_crc16_ccitt_pr0))
 
+/** @cond INTERNAL_HIDDEN */
+
+/* The checksum a node names, as a token: CRC16_CCITT_PR0 if it names none. */
+#define LUDLC_DT_CSUM_TOKEN(node_id)					\
+	COND_CODE_1(DT_NODE_HAS_PROP(node_id, ludlc_csum),		\
+		    (DT_STRING_UPPER_TOKEN(node_id, ludlc_csum)),	\
+		    (CRC16_CCITT_PR0))
+
+/*
+ * A build with CONFIG_LUDLC_SINGLE_CSUM computes one checksum, so a node may
+ * run that one or none.
+ */
+#define LUDLC_DT_CSUM_SINGLE_OK(node_id)				\
+	(!IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM) ||			\
+	 LUDLC_DT_CSUM_BITS(node_id) == 0 ||				\
+	 IS_ENABLED(UTIL_CAT(CONFIG_LUDLC_SINGLE_CSUM_,			\
+			     LUDLC_DT_CSUM_TOKEN(node_id))))
+
+/** @endcond */
+
 #define LUDLC_DT_CSUM_ARG(node_id)	.csum = LUDLC_DT_CSUM(node_id),
 #define LUDLC_DT_CSUM_CHECK(node_id)					\
 	BUILD_ASSERT(LUDLC_DT_CSUM_BITS(node_id) <=			\
 		     CONFIG_LUDLC_CSUM_BITS,				\
 		     DT_NODE_PATH(node_id)				\
-		     ": ludlc,csum is wider than CONFIG_LUDLC_CSUM_BITS");
+		     ": ludlc,csum is wider than CONFIG_LUDLC_CSUM_BITS");	\
+	BUILD_ASSERT(LUDLC_DT_CSUM_SINGLE_OK(node_id),			\
+		     DT_NODE_PATH(node_id)				\
+		     ": ludlc,csum is not the checksum of CONFIG_LUDLC_SINGLE_CSUM");
 #endif
 
 /** @brief The framing @p node_id runs, its binding's default if unnamed. */

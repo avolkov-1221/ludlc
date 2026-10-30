@@ -40,7 +40,11 @@ int main(void)
 	static const uint8_t pkt[] = { 0x01, 0x3f };
 	static uint8_t wire[16];
 	static uint8_t frame[8];
+#if IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM)
+	const struct ludlc_csum *csum = LUDLC_SINGLE_CSUM_ALG;
+#else
 	const struct ludlc_csum *csum = &ludlc_crc16_x25_pr1;
+#endif
 	struct ludlc_framing_state *fs = ludlc_framing_create(NULL);
 	struct ludlc_stats stats = { 0 };
 	bool done = false;

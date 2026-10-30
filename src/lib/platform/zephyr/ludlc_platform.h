@@ -10,7 +10,9 @@
  * @details
  * Defines the platform-specific abstractions the LuDLC library needs on the
  * Zephyr RTOS: atomics, locks, memory allocation and timers, mapped onto
- * Zephyr's native APIs. Checksums are not here; they belong to the transport.
+ * Zephyr's native APIs. Checksums belong to the transport, except in a build
+ * with CONFIG_LUDLC_SINGLE_CSUM, whose checksum hooks the application defines
+ * inline, as described at the end.
  */
 
 #ifndef __LUDLC_PLATFORM_CONFIG_H__
@@ -230,5 +232,40 @@ static inline void ludlc_platform_conn_destroy(struct ludlc_connection *conn)
 	ARG_UNUSED(conn);
 	/* Do nothing */
 }
+
+#if IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM)
+/**
+ * @name The checksum of a build with CONFIG_LUDLC_SINGLE_CSUM
+ *
+ * The framings compute the checksum the configuration chose through six hooks,
+ * which the application defines static ALWAYS_INLINE in ludlc_app_csum.h, a
+ * header on the include path of the build. So the checksum of a run becomes
+ * inline code, register accesses on a CRC unit, at any optimization level.
+ * The hooks take and return a ludlc_csum_t:
+ *
+ * - ludlc_platform_csum_tx_init(void), ludlc_platform_csum_tx(csum, data,
+ *   len) and ludlc_platform_csum_tx_final(csum) run where the frames are
+ *   encoded, on the thread of the link. The framing sends the final value
+ *   least significant octet first.
+ * - ludlc_platform_csum_rx_init(void), ludlc_platform_csum_rx(csum, data,
+ *   len), and ludlc_platform_csum_rx_ok(csum), which returns a bool, run
+ *   where the frames are decoded: on a serial link, in the UART interrupt or
+ *   in the callback of the asynchronous API.
+ *
+ * The value passed from one call to the next of a frame belongs to the
+ * application, as the framings do not read it, so each direction may keep it
+ * in its own form, such as the register of a CRC unit. ludlc_private.h
+ * describes the contract.
+ * @{
+ */
+
+/** @brief Octets the checksum takes on the wire. */
+#define LUDLC_PLATFORM_CSUM_OCTETS					\
+	(IS_ENABLED(CONFIG_LUDLC_SINGLE_CSUM_CRC32_CCITT_PR0) ? 4 : 2)
+
+#include <ludlc_app_csum.h>
+
+/** @} */
+#endif /* CONFIG_LUDLC_SINGLE_CSUM */
 
 #endif /*__LUDLC_PLATFORM_CONFIG_H__*/

@@ -199,6 +199,42 @@ config LUDLC_CSUM_BITS
 	help
 	  Bit-width of checksum type. Supported values: 8, 16, 32, 64.
 
+config LUDLC_SINGLE_CSUM
+	bool "Compute the one checksum of the build in the application"
+	depends on !LUDLC_NO_CSUM
+	help
+	  Every link runs the checksum chosen below, or none, and the framings
+	  compute it through hooks of the application rather than through the
+	  struct ludlc_csum of the link. Each direction has its own hooks, so
+	  the receiver can run on a CRC unit while the transmitter computes in
+	  software. The application defines them static ALWAYS_INLINE in
+	  ludlc_app_csum.h, on the include path of the build, as described in
+	  ludlc_platform.h, so they become inline code. Both ends of a link
+	  must agree on the checksum.
+
+choice LUDLC_SINGLE_CSUM_ALG
+	prompt "Checksum the application computes"
+	depends on LUDLC_SINGLE_CSUM
+	default LUDLC_SINGLE_CSUM_CRC16_CCITT_PR0
+	help
+	  As ludlc,csum names it. A devicetree node may name only this one, or
+	  none, and a link opened with another one is refused.
+
+config LUDLC_SINGLE_CSUM_CRC16_CCITT_PR0
+	bool "crc16-ccitt-pr0"
+
+config LUDLC_SINGLE_CSUM_CRC16_X25_PR1
+	bool "crc16-x25-pr1"
+
+config LUDLC_SINGLE_CSUM_CRC16_PR0
+	bool "crc16-pr0"
+
+config LUDLC_SINGLE_CSUM_CRC32_CCITT_PR0
+	bool "crc32-ccitt-pr0"
+	depends on LUDLC_CSUM_BITS >= 32
+
+endchoice
+
 config LUDLC_STATS
 	bool "Enable LuDLC runtime statistics"
 	default y
