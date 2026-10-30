@@ -19,6 +19,14 @@
 # headers has to be given the same ones. That is what this file is for: change
 # a value here and both LuDLC and its users follow.
 
+# A kernel configured with the LuDLC Kconfig, as one that carries the drivers
+# in its tree, has the final word: an option its .config leaves unset is off,
+# and no default here applies to it. Kconfig sets CONFIG_LUDLC_CORE whenever
+# the drivers are on, and passes it to make through include/config/auto.conf,
+# a file make includes; one given on the command line is an out-of-tree build
+# choosing its modules. Include this file before assigning CONFIG_LUDLC_CORE.
+ludlc-kconfig := $(if $(filter file,$(origin CONFIG_LUDLC_CORE)),y)
+
 # Largest payload a packet may carry. Both ends of a link must agree on it too,
 # so raise it only to match the peers.
 CONFIG_LUDLC_MAX_PAYLOAD_SIZE ?= 32
@@ -53,14 +61,16 @@ endif
 ludlc-ccflags-$(CONFIG_LUDLC_NO_CSUM) += -DCONFIG_LUDLC_NO_CSUM=1
 
 # Framings compiled into the drivers, as the LUDLC_FRAMING_* Kconfig options
-# pick them in tree. All three by default, because a port takes its framing
-# from firmware or configfs at runtime and the driver offers the list to
-# userspace. Each is y or n; at least one has to stay. The serdev transport
-# needs HDLC or COBS, the SPI transport RAW. They decide the shape of the
-# framing state, hence here rather than in the Makefile.
+# pick them in tree. Out of tree all three by default, because a port takes
+# its framing from firmware or configfs at runtime and the driver offers the
+# list to userspace. Each is y or n; at least one has to stay. The serdev
+# transport needs HDLC or COBS, the SPI transport RAW. They decide the shape
+# of the framing state, hence here rather than in the Makefile.
+ifneq ($(ludlc-kconfig),y)
 CONFIG_LUDLC_FRAMING_HDLC ?= y
 CONFIG_LUDLC_FRAMING_COBS ?= y
 CONFIG_LUDLC_FRAMING_RAW  ?= y
+endif
 
 # Any other value, such as 1, would build a framing the headers do not
 # declare. In tree, Kconfig leaves a framing that is off empty, which passes.

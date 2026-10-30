@@ -141,6 +141,10 @@ port, and restarting the link on the way out.
 - Integrate this directory's `Kconfig` and `Makefile` into your kernel tree.
 - Ensure `ludlc.c` and the public/private LuDLC headers are built with
   `CONFIG_LUDLC_CORE` (same module or built-in object group).
+- A kernel configured with this `Kconfig` decides every option below from its
+  `.config`, and one it leaves unset is off. The defaults in `ludlc.mk` and
+  the `Makefile` only stand in for a kernel that knows nothing of LuDLC, which
+  only an out-of-tree build meets.
 - Enable `CONFIG_LUDLC_SERDEV` for a link over a UART, `CONFIG_LUDLC_SPI_MASTER`
   for one over an SPI bus this system drives.
 - `CONFIG_LUDLC_CRC_CCITT_PR0`, `CONFIG_LUDLC_CRC_X25_PR1`,

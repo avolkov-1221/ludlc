@@ -11,10 +11,22 @@
 # The top-level Makefile descends here via `obj-m += src/lib/platform/linux/`,
 # so module composition and the per-directory build flags live in this file.
 
-# In an out-of-tree (make M=) build the LuDLC Kconfig symbols are not part of
-# the kernel .config, so define them here. Flip a value to n to drop the
-# corresponding module from the build.
-#
+# Header search paths and the defines a user of these headers must match,
+# shared with those users through ludlc.mk. Included first: ludlc.mk tells a
+# kernel configured with LuDLC by CONFIG_LUDLC_CORE, which is assigned below.
+# $(KBUILD_EXTMOD) is the external-module root (the make M= directory).
+LUDLC_SRC := $(KBUILD_EXTMOD)
+include $(LUDLC_SRC)/ludlc.mk
+
+ccflags-y += $(LUDLC_CCFLAGS)
+ccflags-y += $(LUDLC_LINUX_COMPAT_CCFLAGS)
+
+# A kernel configured with LuDLC has the LuDLC Kconfig symbols in its .config,
+# and the final word on them (see ludlc.mk). Against any other kernel, which
+# only an out-of-tree (make M=) build meets, they are defined here. Flip a
+# value to n to drop the corresponding module from the build.
+ifneq ($(ludlc-kconfig),y)
+
 # A transport needs the bus it speaks, which our Kconfig says with `depends on`
 # and nothing reads out of tree. Worse, the argument union in
 # ludlc_platform_args.h has an arm per bus behind the same condition, so
@@ -36,16 +48,7 @@ $(error CONFIG_LUDLC_CONFIG_FS: y or n, not \
 	"$(CONFIG_LUDLC_CONFIG_FS)")
 endif
 
-# Header search paths and the defines a user of these headers must match,
-# shared with those users through ludlc.mk. $(KBUILD_EXTMOD) is the
-# external-module root (the make M= directory).
-LUDLC_SRC := $(KBUILD_EXTMOD)
-include $(LUDLC_SRC)/ludlc.mk
-
-ccflags-y += $(LUDLC_CCFLAGS)
 ccflags-$(CONFIG_LUDLC_CONFIG_FS) += -DCONFIG_LUDLC_CONFIG_FS=1
-
-ccflags-y += $(LUDLC_LINUX_COMPAT_CCFLAGS)
 
 # The checksums, unless ludlc.mk builds without them.
 ifneq ($(CONFIG_LUDLC_NO_CSUM),y)
@@ -101,6 +104,8 @@ ccflags-y += -DCONFIG_LUDLC_CRC_DFLT=\"$(CONFIG_LUDLC_CRC_DFLT)\"
 ccflags-y += $(foreach c,$(ludlc-crcs-on),-DCONFIG_LUDLC_CRC_$(c)=1)
 
 endif
+
+endif # !ludlc-kconfig
 
 # The driver_override of the driver core, generic since 7.0 and in 6.12.80 and
 # 6.6.142 among the stable kernels, is optional for this bus: offer it where
