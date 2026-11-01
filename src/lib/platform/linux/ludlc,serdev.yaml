@@ -17,10 +17,22 @@ title: LuDLC link over a UART
 maintainers:
   - Andrey VOLKOV <andrey@volkov.fr>
 
-description:
+description: |
   A LuDLC link on the serial line between this system and a coprocessor,
   described as a client of the UART that carries it. What the link runs and
   the devices on it are described in ludlc,link-common.yaml.
+
+  A coprocessor with properties of its own puts its compatible ahead of
+  ludlc,serdev, and its binding describes the node: it refers to
+  ludlc,link-common.yaml as this one does, and takes the framings of a UART
+  only. This binding checks the nodes that are ludlc,serdev alone.
+
+select:
+  properties:
+    compatible:
+      const: ludlc,serdev
+  required:
+    - compatible
 
 allOf:
   - $ref: /schemas/bus/ludlc,link-common.yaml#

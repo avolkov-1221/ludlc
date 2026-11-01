@@ -41,6 +41,12 @@ which include the same link properties from
 [`ludlc,link-common.yaml`](../../../../zephyr/dts/bindings/ludlc/ludlc,link-common.yaml)
 in the Zephyr format, so both ends can say the same thing about their link.
 
+A coprocessor whose node has properties of its own puts its compatible ahead
+of `ludlc,serdev`, and describes the node in a binding of its own that refers
+to [`ludlc,link-common.yaml`](ludlc,link-common.yaml).
+[`ludlc,serdev.yaml`](ludlc,serdev.yaml) checks only the nodes that are
+`ludlc,serdev` alone.
+
 ## Device model
 
 The bus is named `ludlc` and carries a link's logical channels as devices
