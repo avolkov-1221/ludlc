@@ -58,53 +58,58 @@ itself. Pass `-DTARGET_PLATFORM=` as well to use a different name.
 
 ## A make port
 
-Name the framings and the port's sources, then include `ludlc-port.mk`:
+Name the configuration and the platform sources, all below the port's
+directory, in the port's own `ludlc-port.mk`, beside the port headers.
+`ludlc.mk` is LuDLC's own file and is not used for this:
 
 ```make
-LUDLC_DIR := ../../ludlc
-LUDLC_PORT_DIR := $(CURDIR)/ludlc_port
-
-CONFIG_LUDLC_FRAMING_HDLC := 1
-CONFIG_LUDLC_FRAMING_COBS := 0
-CONFIG_LUDLC_FRAMING_RAW  := 0
+CONFIG_LUDLC_FRAMING_HDLC := y
+CONFIG_LUDLC_FRAMING_COBS := n
+CONFIG_LUDLC_FRAMING_RAW  := n
 
 LUDLC_PORT_SRCS := \
 	$(LUDLC_PORT_DIR)/my_platform.c \
 	$(LUDLC_PORT_DIR)/my_serial.c
 
-include $(LUDLC_DIR)/src/lib/ludlc-port.mk
-
-SRCS += $(LUDLC_SRCS)
-CFLAGS += $(LUDLC_INCLUDES)
+LUDLC_CONFIG := \
+	-DCONFIG_LUDLC_MULTI_CONN=0 \
+	-DCONFIG_LUDLC_FRAMING_HDLC=1
 ```
 
-`LUDLC_SRCS` is the core plus the port, and `LUDLC_INCLUDES` the three include
-paths, the port's own first. `LUDLC_VERSION_STRING` is the version of the
-checkout, suffix included, and `LUDLC_VERSION_CFLAGS` passes it to the code as
-a definition of the same name, for a port that wants to print it.
-
-A port kept in another project compiles the core where the checkout is. Build
-the port's sources as the project builds its own, and give the core sources an
-object rule of their own, so that a generic one does not write objects into
-the checkout:
+The parent names the checkout and the port, then includes LuDLC's make
+infrastructure:
 
 ```make
-SRCS += $(LUDLC_PORT_SRCS)
-LUDLC_OBJS := $(patsubst $(LUDLC_DIR)/%.c,$(O)/ludlc/%.o,$(LUDLC_CORE_SRCS))
+LUDLC_DIR := ../../ludlc
+LUDLC_PORT_DIR := $(CURDIR)/ludlc_port
 
-$(O)/ludlc/%.o: $(LUDLC_DIR)/%.c
-	mkdir -p $(dir $@)
-	$(CC) -c $(CFLAGS) -o $@ $<
+include $(LUDLC_DIR)/src/lib/ludlc-port.mk
+
+OBJS += $(LUDLC_OBJS)
 ```
 
-Set the framings before the include. A codec has no `#ifdef` on its own
-config, so a framing is left out of the image by the include dropping its file
-from `LUDLC_SRCS`. Pass the same values to the compiler as
-`-DCONFIG_LUDLC_FRAMING_*`, which is what the headers read. At least one
-framing must be on.
+The include builds the core and the port into `LUDLC_OBJS`, below
+`LUDLC_BUILD_DIR`. That directory defaults to `$(O)/ludlc`, or `./ludlc`
+without `O`; set it before the include if the parent uses another output
+convention. It uses the parent's `CC` and `CFLAGS`, appends the three include
+paths, the version definition and `LUDLC_CONFIG`, and writes a dependency
+file beside each object, which the parent includes with its own. A port may
+set `LUDLC_CORE_CFLAGS` for flags that apply only to the core.
 
-Take the core sources from `ludlc-port.mk` rather than list them. That keeps
-the port building when the core gains or loses a file.
+`LUDLC_SRCS` lists the sources of both, the core's and the port's.
+`LUDLC_VERSION_STRING` is the version of the checkout, suffix included, and
+`LUDLC_VERSION_CFLAGS` passes it to the code as a definition of the same name,
+for a port that needs to print it.
+
+Set the framings in the port's `ludlc-port.mk`. The infrastructure reads it
+before it selects the core sources. A codec has no `#ifdef` on its own config,
+so a framing is left out of the image by dropping its file from `LUDLC_SRCS`.
+Pass the same values to the compiler as `-DCONFIG_LUDLC_FRAMING_*`, which is
+what the headers read. At least one framing must be on.
+
+A port lists only its own sources. `src/lib/ludlc-port.mk` takes the core
+sources from `ludlc-core.mk`, which keeps the port building when the core
+gains or loses a file.
 
 ## Configuration
 
