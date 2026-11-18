@@ -31,15 +31,16 @@ description: |
   the coprocessor serves, addressed by its "reg" property and matched by its
   own compatible.
 
-  Both ends of a link have to agree on the framing, the checksum, the largest
-  payload and the tag in the channel field, none of which a bus descriptor has
-  room for. A board whose coprocessor differs from the driver's defaults says
-  so here. A setting this kernel cannot honour is warned about and ignored,
-  leaving the link on its default: one that comes up misconfigured is easier
-  to diagnose from the far end than one that does not come up at all.
+  Both ends of a link have to agree on the framing and its octets, the
+  checksum, the largest payload and the tag in the channel field, none of
+  which a bus descriptor has room for. A board whose coprocessor differs from
+  the driver's defaults says so here. A setting this kernel cannot honour is
+  warned about and ignored, leaving the link on its default: one that comes
+  up misconfigured is easier to diagnose from the far end than one that does
+  not come up at all.
 
-  A Zephyr peer describes its end with the same four properties, names and
-  values, through the Zephyr binding of the same name in the LuDLC tree,
+  A Zephyr peer describes its end with the same properties, names and values,
+  through the Zephyr binding of the same name in the LuDLC tree,
   zephyr/dts/bindings/ludlc/. The two formats cannot share a file, so the two
   files change together.
 
@@ -52,6 +53,23 @@ properties:
     description:
       How a frame is delimited on the wire. Both ends must agree, and each
       transport takes only the framings its wire can carry.
+
+  ludlc,sof:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 0xff
+    default: 0x55
+    description:
+      The octet the hdlc framing delimits a frame with. Both ends must agree.
+      This kernel escapes with the octets it was built with, and warns of
+      others.
+
+  ludlc,esc:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 0xff
+    default: 0xaa
+    description:
+      The octet the hdlc framing puts ahead of a reserved one in the frame,
+      which follows it with bit 5 inverted. Otherwise as ludlc,sof.
 
   ludlc,csum:
     $ref: /schemas/types.yaml#/definitions/string

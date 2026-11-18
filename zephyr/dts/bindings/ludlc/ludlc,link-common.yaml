@@ -36,6 +36,23 @@ properties:
       transport takes only the framings its wire can carry: hdlc and cobs on
       a UART, raw and cobs on SPI.
 
+  ludlc,sof:
+    type: int
+    default: 0x55
+    description: |
+      The octet the hdlc framing delimits a frame with, from 0 to 255. Both
+      ends must agree. A build takes it from CONFIG_LUDLC_SOF, which an
+      application may set from here, and refuses a node that differs.
+
+  ludlc,esc:
+    type: int
+    default: 0xaa
+    description: |
+      The octet the hdlc framing puts ahead of a reserved one in the frame,
+      which follows it with bit 5 inverted. It must differ from ludlc,sof,
+      also with that bit inverted. Otherwise as ludlc,sof, through
+      CONFIG_LUDLC_ESC.
+
   ludlc,csum:
     type: string
     enum:

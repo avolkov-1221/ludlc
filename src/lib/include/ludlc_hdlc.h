@@ -59,6 +59,11 @@
  */
 #define LUDLC_MASK 0x20
 
+/* Neither the escape nor an escaped octet may read as the start of a frame. */
+#if LUDLC_SOF == LUDLC_ESC || (LUDLC_SOF ^ LUDLC_ESC) == LUDLC_MASK
+#error LUDLC_SOF must differ from LUDLC_ESC and from LUDLC_ESC ^ LUDLC_MASK
+#endif
+
 /* The encoder and decoder state is private to ludlc_hdlc.c. A link gets
  * one through create() below and passes it to every other operation.
  */

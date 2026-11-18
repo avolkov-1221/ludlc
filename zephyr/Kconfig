@@ -213,6 +213,26 @@ config LUDLC_FRAMING_HDLC
 	  where they occur inside the frame. A frame grows by one octet per
 	  occurrence, so the worst case is twice its length.
 
+config LUDLC_SOF
+	hex
+	range 0x00 0xff
+	default 0x55
+	depends on LUDLC_FRAMING_HDLC
+	help
+	  The octet the escaping delimits a frame with. A link node gives it
+	  in ludlc,sof, which must agree. An application whose devicetree
+	  gives another one sets this default from it.
+
+config LUDLC_ESC
+	hex
+	range 0x00 0xff
+	default 0xaa
+	depends on LUDLC_FRAMING_HDLC
+	help
+	  The octet the escaping puts ahead of a reserved one in the frame.
+	  A link node gives it in ludlc,esc, which must agree. An application
+	  whose devicetree gives another one sets this default from it.
+
 config LUDLC_FRAMING_COBS
 	bool "COBS framing"
 	default y

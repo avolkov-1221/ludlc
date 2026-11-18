@@ -752,6 +752,32 @@ static void ludlc_serdev_fw_framing(struct serdev_device *serdev,
 	args->framing = framing;
 }
 
+#if CONFIG_LUDLC_FRAMING_HDLC
+/**
+ * @brief Warn of escaping octets firmware gives other than this build's.
+ *
+ * ludlc,sof = <n> and ludlc,esc = <n>. The escaping takes LUDLC_SOF and
+ * LUDLC_ESC at build time, so others cannot be honoured. As with the other
+ * settings, the link comes up all the same, on the octets of the build.
+ */
+static void ludlc_serdev_fw_escape(struct serdev_device *serdev,
+				   const ludlc_platform_args_t *args)
+{
+	u32 sof = LUDLC_SOF;
+	u32 esc = LUDLC_ESC;
+
+	if (ludlc_framing_or_default(args->framing) != &ludlc_framing_hdlc)
+		return;
+
+	device_property_read_u32(&serdev->dev, "ludlc,sof", &sof);
+	device_property_read_u32(&serdev->dev, "ludlc,esc", &esc);
+	if (sof != LUDLC_SOF || esc != LUDLC_ESC)
+		dev_warn(&serdev->dev,
+			 "escaping with 0x%x and 0x%x is unsupported, keeping 0x%x and 0x%x\n",
+			 sof, esc, LUDLC_SOF, LUDLC_ESC);
+}
+#endif
+
 /**
  * @brief The frame size firmware asks this port to carry, if it names one.
  *
@@ -810,6 +836,9 @@ void ludlc_serdev_default_args(struct device *dev,
 	ludlc_serdev_fw_crc(serdev, args);
 #endif
 	ludlc_serdev_fw_framing(serdev, args);
+#if CONFIG_LUDLC_FRAMING_HDLC
+	ludlc_serdev_fw_escape(serdev, args);
+#endif
 	ludlc_serdev_fw_payload(serdev, args);
 	ludlc_fw_chan_tag_bits(&serdev->dev, &args->cfg);
 

@@ -26,8 +26,8 @@
  * in a build without checksums. Each transport checks every enabled node of
  * its compatible when it is built, so that a framing the build leaves out, a
  * checksum wider than CONFIG_LUDLC_CSUM_BITS or in a build without checksums,
- * or a payload or a tag the build cannot run stops the build rather than the
- * link.
+ * escaping octets other than the build's, or a payload or a tag the build
+ * cannot run stops the build rather than the link.
  */
 
 #ifndef __LUDLC_DT_H__
@@ -128,6 +128,19 @@ extern const struct ludlc_framing ludlc_framing_raw;
 	IS_ENABLED(UTIL_CAT(CONFIG_LUDLC_FRAMING_,			\
 			    DT_STRING_UPPER_TOKEN(node_id, ludlc_framing)))
 
+/*
+ * The escaping takes its octets at build time, so a node running it has to
+ * give the build's own.
+ */
+#if CONFIG_LUDLC_FRAMING_HDLC
+#define LUDLC_DT_ESCAPE_OK(node_id)					\
+	(!DT_ENUM_HAS_VALUE(node_id, ludlc_framing, hdlc) ||		\
+	 (DT_PROP(node_id, ludlc_sof) == CONFIG_LUDLC_SOF &&		\
+	  DT_PROP(node_id, ludlc_esc) == CONFIG_LUDLC_ESC))
+#else
+#define LUDLC_DT_ESCAPE_OK(node_id)	1
+#endif
+
 /** @cond INTERNAL_HIDDEN */
 
 /*
@@ -191,6 +204,9 @@ extern const struct ludlc_framing ludlc_framing_raw;
 	BUILD_ASSERT(LUDLC_DT_FRAMING_BUILT(node_id),			\
 		     DT_NODE_PATH(node_id)				\
 		     ": ludlc,framing is left out of this build");	\
+	BUILD_ASSERT(LUDLC_DT_ESCAPE_OK(node_id),			\
+		     DT_NODE_PATH(node_id)				\
+		     ": ludlc,sof or ludlc,esc is not the build's");	\
 	LUDLC_DT_CSUM_CHECK(node_id)					\
 	BUILD_ASSERT(LUDLC_DT_PAYLOAD_OK(node_id),			\
 		     DT_NODE_PATH(node_id)				\
