@@ -74,9 +74,21 @@ enum ludlc_conn_state
  * @brief Increments a specific statistic counter.
  */
 #define LUDLC_INC_STATS(state, var)	((state)->stats.var++)
+/**
+ * @def LUDLC_CONN_STATS(conn)
+ * @brief The counters of @p conn, for a framing to count its frames in.
+ */
+#define LUDLC_CONN_STATS(conn)		(&(conn)->stats)
+/**
+ * @def LUDLC_INC_STATS_PTR(stats, var)
+ * @brief Increments a counter of @p stats, a struct ludlc_stats pointer.
+ */
+#define LUDLC_INC_STATS_PTR(stats, var)	((stats)->var++)
 #else
 #define LUDLC_DECLARE_STATS(var)
 #define LUDLC_INC_STATS(state, var)
+#define LUDLC_CONN_STATS(conn)		NULL
+#define LUDLC_INC_STATS_PTR(stats, var)	((void)(stats))
 #endif
 
 /**

@@ -189,8 +189,8 @@ static void decode(const struct ludlc_framing *f, const uint8_t *frame,
 	for (i = 0; i < len;) {
 		bool done;
 
-		i += ludlc_dec_feed(fs, &alg, &conn, &frame[i], len - i,
-				    &done);
+		i += ludlc_dec_feed(fs, &alg, LUDLC_CONN_STATS(&conn),
+				    &frame[i], len - i, &done);
 		if (!done) {
 			continue;
 		}
@@ -406,7 +406,8 @@ ZTEST(ludlc_framing, test_side_by_side)
 				      all[i]->name, sent[i]);
 			sent[i]++;
 
-			ludlc_dec_feed(fs[i], &alg, &link[i], &c, 1, &done);
+			ludlc_dec_feed(fs[i], &alg, LUDLC_CONN_STATS(&link[i]),
+				       &c, 1, &done);
 			if (done) {
 				on_packet(&r[i], ludlc_dec_size(fs[i]));
 			}

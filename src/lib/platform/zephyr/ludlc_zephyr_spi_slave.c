@@ -381,7 +381,7 @@ static int ludlc_spi_exchange(struct ludlc_spi_connection *sconn,
 				bool done;
 
 				i += ludlc_dec_feed(sconn->fs, sconn->csum,
-						    &sconn->conn,
+						    LUDLC_CONN_STATS(&sconn->conn),
 						    &sconn->rx_chunk[i],
 						    rx_feed - i, &done);
 				if (done)

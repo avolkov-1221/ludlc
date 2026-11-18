@@ -220,8 +220,8 @@ static void decode(const struct ludlc_framing *f, const uint8_t *frame,
 	for (i = 0; i < len;) {
 		bool done;
 
-		i += ludlc_dec_feed(fs, ALG, conn, &frame[i], len - i,
-				    &done);
+		i += ludlc_dec_feed(fs, ALG, LUDLC_CONN_STATS(conn),
+				    &frame[i], len - i, &done);
 		if (!done)
 			continue;
 
@@ -796,7 +796,8 @@ static void side_by_side(void)
 
 			sent[i]++;
 
-			ludlc_dec_feed(fs[i], ALG, &conn[i], &c, 1, &done);
+			ludlc_dec_feed(fs[i], ALG, LUDLC_CONN_STATS(&conn[i]),
+				       &c, 1, &done);
 			if (done)
 				on_packet(&r[i], pkt[i],
 					  ludlc_dec_size(fs[i]));

@@ -270,7 +270,7 @@ void ludlc_raw_dec_prep(struct ludlc_framing_state *fs,
 
 size_t ludlc_raw_dec_feed(struct ludlc_framing_state *fs,
 			  const struct ludlc_csum *csum,
-			  struct ludlc_connection *conn,
+			  struct ludlc_stats *stats,
 			  const uint8_t *src, size_t len, bool *done)
 {
 	struct ludlc_rdec_state *dec = &fs_to_raw(fs)->dec;
@@ -294,14 +294,14 @@ size_t ludlc_raw_dec_feed(struct ludlc_framing_state *fs,
 		dec->state = rdec_idle;
 
 		if (dec->size < ludlc_frame_min_sz(csum)) {
-			LUDLC_INC_STATS(conn, dropped);
+			LUDLC_INC_STATS_PTR(stats, dropped);
 		} else if (ludlc_csum_on(csum) &&
 			   !ludlc_csum_rx_ok(csum, dec->csum)) {
-			LUDLC_INC_STATS(conn, bad_csum);
+			LUDLC_INC_STATS_PTR(stats, bad_csum);
 		} else {
 			if (ludlc_csum_on(csum))
 				dec->size -= ludlc_csum_octets(csum);
-			LUDLC_INC_STATS(conn, rx_packet);
+			LUDLC_INC_STATS_PTR(stats, rx_packet);
 			*done = true;
 		}
 		return take;

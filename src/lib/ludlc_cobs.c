@@ -481,7 +481,7 @@ void ludlc_cobs_dec_prep(struct ludlc_framing_state *fs,
 
 size_t ludlc_cobs_dec_feed(struct ludlc_framing_state *fs,
 			   const struct ludlc_csum *csum,
-			   struct ludlc_connection *conn,
+			   struct ludlc_stats *stats,
 			   const uint8_t *src, size_t len, bool *done)
 {
 	struct ludlc_cdec_state *dec = &fs_to_cobs(fs)->dec;
@@ -522,30 +522,30 @@ size_t ludlc_cobs_dec_feed(struct ludlc_framing_state *fs,
 		/* The delimiter ends the frame, valid or not. */
 		cobs_dec_sum(fs, csum);
 		if (ludlc_platform_test_bit(CDEC_OVER_F, &fs->flags)) {
-			LUDLC_INC_STATS(conn, jabber);
+			LUDLC_INC_STATS_PTR(stats, jabber);
 		} else if (dec->left) {
 			/* The last code octet claimed more octets than
 			 * arrived. The checksum does not cover code octets, so
 			 * it would accept the data that did arrive.
 			 */
-			LUDLC_INC_STATS(conn, dropped);
+			LUDLC_INC_STATS_PTR(stats, dropped);
 		} else if (dec->size >= ludlc_frame_min_sz(csum)) {
 			/* The checksum covers its own octets, so an intact
 			 * frame always leaves the same residual.
 			 */
 			if (!ludlc_csum_on(csum) ||
 			    ludlc_csum_rx_ok(csum, dec->csum)) {
-				LUDLC_INC_STATS(conn, rx_packet);
+				LUDLC_INC_STATS_PTR(stats, rx_packet);
 				if (ludlc_csum_on(csum))
 					dec->size -= ludlc_csum_octets(csum);
 				*done = true;
 				return n;
 			}
 
-			LUDLC_INC_STATS(conn, bad_csum);
+			LUDLC_INC_STATS_PTR(stats, bad_csum);
 		} else if (dec->size) {
 			/* Packet was too short */
-			LUDLC_INC_STATS(conn, dropped);
+			LUDLC_INC_STATS_PTR(stats, dropped);
 		}
 
 		cobs_dec_reset(fs, csum);

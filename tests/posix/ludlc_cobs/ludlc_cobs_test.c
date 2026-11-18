@@ -150,7 +150,7 @@ static ssize_t unstuff(uint8_t *out, ludlc_frame_size_t cap,
 
 	ludlc_dec_init(fs);
 	ludlc_dec_prep(fs, NONE, out, cap);
-	ludlc_dec_feed(fs, NONE, &conn, enc, len, &done);
+	ludlc_dec_feed(fs, NONE, LUDLC_CONN_STATS(&conn), enc, len, &done);
 
 	sz = ludlc_dec_size(fs);
 	ludlc_framing_destroy(fs);
@@ -514,7 +514,8 @@ static ssize_t decode(struct ludlc_connection *conn, ludlc_frame_size_t cap,
 	while (i < len) {
 		bool done;
 
-		i += ludlc_dec_feed(fs, ALG, conn, &buf[i], len - i, &done);
+		i += ludlc_dec_feed(fs, ALG, LUDLC_CONN_STATS(conn), &buf[i],
+				    len - i, &done);
 		if (done) {
 			ret = (ssize_t)ludlc_dec_size(fs);
 			break;

@@ -298,7 +298,8 @@ static bool ludlc_spi_exchange(struct ludlc_spi_connection *lsc)
 			while (i < rx_feed) {
 				bool done;
 
-				i += ludlc_dec_feed(lsc->fs, csum, &lsc->conn,
+				i += ludlc_dec_feed(lsc->fs, csum,
+						    LUDLC_CONN_STATS(&lsc->conn),
 						    &lsc->rx_chunk[i],
 						    rx_feed - i, &done);
 				if (!done)

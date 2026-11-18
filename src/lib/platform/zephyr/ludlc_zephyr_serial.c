@@ -246,7 +246,8 @@ static bool ludlc_serial_rx_feed(struct ludlc_serial_connection *sconn,
 		struct rx_packet_item *next_buf = NULL;
 		bool done;
 
-		i += ludlc_dec_feed(sconn->fs, sconn->csum, &sconn->conn,
+		i += ludlc_dec_feed(sconn->fs, sconn->csum,
+				    LUDLC_CONN_STATS(&sconn->conn),
 				    &buf[i], n - i, &done);
 		if (!done) {
 			continue;

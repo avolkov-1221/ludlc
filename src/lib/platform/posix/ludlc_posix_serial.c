@@ -499,7 +499,8 @@ static void *ludlc_rx_serial_thread(void *arg)
 			bool done;
 
 			i += (ssize_t)ludlc_dec_feed(sconn->fs, sconn->csum,
-						     conn, &buf[i],
+						     LUDLC_CONN_STATS(conn),
+						     &buf[i],
 						     (size_t)(ret - i), &done);
 			if (!done)
 				continue;

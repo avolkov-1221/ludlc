@@ -234,7 +234,8 @@ static size_t ludlc_serdev_receive_buf(struct serdev_device *serdev,
 		bool done;
 		ludlc_timestamp_t ts;
 
-		i += ludlc_dec_feed(lsc->fs, csum, &lsc->conn, &data[i],
+		i += ludlc_dec_feed(lsc->fs, csum,
+				    LUDLC_CONN_STATS(&lsc->conn), &data[i],
 				    count - i, &done);
 		if (!done)
 			continue;

@@ -41,6 +41,7 @@
 
 struct ludlc_framing;
 struct ludlc_framing_ops;
+struct ludlc_stats;
 
 /*
  * A framing is built at 1. Kconfig leaves one that is not built undefined,
@@ -130,7 +131,7 @@ struct ludlc_framing_state {
 	   void *buf, ludlc_frame_size_t cap))				\
 	_(name, size_t, dec_feed,					\
 	  (struct ludlc_framing_state *fs, const struct ludlc_csum *csum, \
-	   struct ludlc_connection *conn,				\
+	   struct ludlc_stats *stats,					\
 	   const uint8_t *src, size_t len, bool *done))			\
 	_(name, ludlc_payload_size_t, dec_size,				\
 	  (const struct ludlc_framing_state *fs))
@@ -557,8 +558,10 @@ static inline void ludlc_dec_prep(struct ludlc_framing_state *fs,
  * @param fs The link's framing state.
  * @param csum Checksum this link runs. Must be the one
  * @ref ludlc_dec_prep was given, which this carries on computing.
- * @param conn The link, for its counters. A rejected frame is counted here,
- * so the caller can simply continue.
+ * @param stats Where a frame is counted: the link's, from
+ * @ref LUDLC_CONN_STATS, or the caller's own. A rejected frame is counted
+ * here, so the caller can simply continue. NULL only in a build without
+ * CONFIG_LUDLC_STATS.
  * @param src Octets as they came off the wire.
  * @param len How many.
  * @param done Set when the last octet consumed completed a packet.
@@ -568,10 +571,10 @@ static inline void ludlc_dec_prep(struct ludlc_framing_state *fs,
  */
 static inline size_t ludlc_dec_feed(struct ludlc_framing_state *fs,
 				    const struct ludlc_csum *csum,
-				    struct ludlc_connection *conn,
+				    struct ludlc_stats *stats,
 				    const uint8_t *src, size_t len, bool *done)
 {
-	return LUDLC_FS_OP(fs, dec_feed)(fs, csum, conn, src, len, done);
+	return LUDLC_FS_OP(fs, dec_feed)(fs, csum, stats, src, len, done);
 }
 
 /**

@@ -9,10 +9,11 @@
  *
  * @details
  * A start octet delimits the frame and an escape octet protects both reserved
- * values. The framing computes the checksum, so neither state machine below
- * needs the connection except for its counters. Both work in place: the
- * encoder reads the caller's packet and writes into the transport's buffer,
- * and the decoder writes into the buffer the transport supplied.
+ * values. The framing computes the checksum, and the decoder counts its frames
+ * in the statistics it is passed, so neither state machine below needs the
+ * connection. Both work in place: the encoder reads the caller's packet and
+ * writes into the transport's buffer, and the decoder writes into the buffer
+ * the transport supplied.
  */
 
 #ifdef __KERNEL__
@@ -356,7 +357,7 @@ static bool hdlc_dec_finalize(struct ludlc_hdec_state *dec,
 
 size_t ludlc_hdlc_dec_feed(struct ludlc_framing_state *fs,
 			   const struct ludlc_csum *csum_alg,
-			   struct ludlc_connection *conn,
+			   struct ludlc_stats *stats,
 			   const uint8_t *src, size_t len,
 			   bool *done)
 {
@@ -388,14 +389,14 @@ size_t ludlc_hdlc_dec_feed(struct ludlc_framing_state *fs,
 			if (dec->size >= ludlc_frame_min_sz(csum_alg)) {
 				if (hdlc_dec_finalize(dec,
 						      csum_alg, start_off)) {
-					LUDLC_INC_STATS(conn, rx_packet);
+					LUDLC_INC_STATS_PTR(stats, rx_packet);
 					*done = true;
 					return n;
 				}
-				LUDLC_INC_STATS(conn, bad_csum);
+				LUDLC_INC_STATS_PTR(stats, bad_csum);
 			} else if (dec->size) {
 				/* Packet is too short */
-				LUDLC_INC_STATS(conn, dropped);
+				LUDLC_INC_STATS_PTR(stats, dropped);
 			}
 
 			dec->size = 0;
@@ -427,7 +428,7 @@ size_t ludlc_hdlc_dec_feed(struct ludlc_framing_state *fs,
 			dec->payload[dec->size++] = c;
 		} else {
 			/* Packet is too big (jabber) */
-			LUDLC_INC_STATS(conn, jabber);
+			LUDLC_INC_STATS_PTR(stats, jabber);
 			ludlc_hdlc_dec_init(fs);
 		}
 	}
