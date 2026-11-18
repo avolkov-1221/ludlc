@@ -12,8 +12,21 @@ menu "LuDLC"
 config LUDLC
 	bool "LuDLC stack"
 	default n
+	select LUDLC_FRAMING
 	help
 	  Enable the LuDLC.
+
+config LUDLC_FRAMING
+	bool "LuDLC framings and checksums"
+	# For the checksums in ludlc_zephyr_csum.c. With LUDLC, the
+	# transports select it.
+	select CRC if !LUDLC && !LUDLC_NO_CSUM
+	help
+	  Build the framings and the checksums the LuDLC stack runs its
+	  frames through. Without LUDLC they are built alone, for an
+	  application that frames the packets of another protocol on a byte
+	  stream. It calls the encoder and the decoder of ludlc_framing.h,
+	  and counts the frames in a struct ludlc_stats of its own.
 
 if LUDLC
 
@@ -151,6 +164,17 @@ config LUDLC_DEFAULT_TTL
 	help
 	  Default retry count for queued packets.
 
+config LUDLC_TIMESTAMP_BITS
+	int "Timestamp type width (bits)"
+	range 8 64
+	default 64
+	help
+	  Bit-width of timestamp type. Supported values: 8, 16, 32, 64.
+
+endif # LUDLC
+
+if LUDLC_FRAMING
+
 config LUDLC_NO_CSUM
 	bool "Build without frame checksums"
 	help
@@ -168,13 +192,6 @@ config LUDLC_CSUM_BITS
 	help
 	  Bit-width of checksum type. Supported values: 8, 16, 32, 64.
 
-config LUDLC_TIMESTAMP_BITS
-	int "Timestamp type width (bits)"
-	range 8 64
-	default 64
-	help
-	  Bit-width of timestamp type. Supported values: 8, 16, 32, 64.
-
 config LUDLC_STATS
 	bool "Enable LuDLC runtime statistics"
 	default y
@@ -184,7 +201,9 @@ config LUDLC_STATS
 	  events. The counters are useful for diagnostics, validation, and
 	  field troubleshooting because they expose protocol behavior over
 	  time. Disable this option only when minimizing memory footprint is
-	  more important than runtime observability.
+	  more important than runtime observability. Framings built alone
+	  count their frames in the struct ludlc_stats the application passes
+	  to the decoder.
 
 config LUDLC_FRAMING_HDLC
 	bool "HDLC framing"
@@ -221,6 +240,10 @@ config LUDLC_STATIC_FRAMING_NUM
 	  of links that may run the same framing. The default of one covers a
 	  build with one framing and one link. At zero, every link takes its
 	  framing from the heap, which then has to be enabled.
+
+endif # LUDLC_FRAMING
+
+if LUDLC
 
 config LUDLC_SERIAL_CONN
 	bool "LuDLC Serial connection support"

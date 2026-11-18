@@ -28,7 +28,12 @@
 #define LUDLC_LOG_WARN	LOG_WRN
 #define LUDLC_LOG_ERROR	LOG_ERR
 
-#ifndef LUDLC_LOG_REGISTER
+/*
+ * The sources of the library, built with LUDLC_LOG_MODULE, log into the ludlc
+ * module, which ludlc_zephyr_platform.c registers. An application including
+ * these headers, ludlc_framing.h for instance, logs into its own module.
+ */
+#if defined(LUDLC_LOG_MODULE) && !defined(LUDLC_LOG_REGISTER)
 LOG_MODULE_DECLARE(ludlc, LOG_LEVEL_DBG);
 #endif
 

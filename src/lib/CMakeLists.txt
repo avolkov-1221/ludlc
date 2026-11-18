@@ -11,7 +11,8 @@
 # @details
 # The core's sources come from ludlc-core.cmake and the port's from platform/.
 # Every platform but Zephyr makes a static library, a shared one or both;
-# Zephyr puts them in the module's Zephyr library when CONFIG_LUDLC is set.
+# Zephyr puts them in the module's Zephyr library when CONFIG_LUDLC is set,
+# and only the framings and the checksums with CONFIG_LUDLC_FRAMING alone.
 
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
@@ -123,7 +124,12 @@ if(LUDLC_BUILD_LIBRARY)
 
 elseif(TARGET_PLATFORM_ZEPHYR)
   zephyr_library()
-  if(CONFIG_LUDLC)
+  # The sources of the library log into the ludlc module; see ludlc_logger.h.
+  zephyr_library_compile_definitions(LUDLC_LOG_MODULE=1)
+  if(CONFIG_LUDLC_FRAMING)
+    if(NOT CONFIG_LUDLC)
+      list(REMOVE_ITEM LUDLC_SRC ${CMAKE_CURRENT_SOURCE_DIR}/ludlc.c)
+    endif()
     zephyr_library_sources(${LUDLC_SRC})
     zephyr_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
   endif()

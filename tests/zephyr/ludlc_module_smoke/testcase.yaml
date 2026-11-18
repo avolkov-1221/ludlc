@@ -49,3 +49,37 @@ tests:
     tags:
       - ludlc
       - zephyr
+
+  # The framings and the checksums without the protocol, for an application
+  # framing another protocol. No file there registers the log module the
+  # LuDLC headers declare, which logging must not mind.
+  modules.ludlc.smoke.native_sim.framing_alone:
+    build_only: true
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim
+    extra_configs:
+      - CONFIG_LUDLC=n
+      - CONFIG_LUDLC_FRAMING=y
+      - CONFIG_LOG=y
+    tags:
+      - ludlc
+      - zephyr
+
+  # The escaping alone, which is then called by name.
+  modules.ludlc.smoke.native_sim.framing_alone_hdlc:
+    build_only: true
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim
+    extra_configs:
+      - CONFIG_LUDLC=n
+      - CONFIG_LUDLC_FRAMING=y
+      - CONFIG_LUDLC_FRAMING_COBS=n
+      - CONFIG_LUDLC_FRAMING_RAW=n
+      - CONFIG_LOG=y
+    tags:
+      - ludlc
+      - zephyr
