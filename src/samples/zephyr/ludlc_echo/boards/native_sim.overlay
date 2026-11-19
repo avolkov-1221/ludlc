@@ -24,6 +24,7 @@
 			compatible = "ludlc,uart";
 			ludlc,framing = "hdlc";
 			ludlc,csum = "crc16-ccitt-pr0";
+			ludlc,max-payload = <32>;
 		};
 	};
 };

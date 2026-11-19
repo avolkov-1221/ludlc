@@ -111,7 +111,8 @@ config LUDLC_FRAME_BITS
 	  8, 16, 32, 64.
 
 config LUDLC_MAX_PAYLOAD_SIZE
-	int "Maximum payload size (bytes)"
+	int "Maximum payload size (bytes)" if !DT_HAS_LUDLC_UART_ENABLED && \
+					      !DT_HAS_LUDLC_SPI_PERIPHERAL_ENABLED
 	range 1 255 if LUDLC_PAYLOAD_BITS = 8
 	range 1 65535 if LUDLC_PAYLOAD_BITS = 16
 	range 1 4294967295 if LUDLC_PAYLOAD_BITS = 32
@@ -121,6 +122,12 @@ config LUDLC_MAX_PAYLOAD_SIZE
 	  The effective upper limit follows LUDLC_PAYLOAD_BITS:
 	  255 for 8-bit payload length, 65535 for 16-bit, and
 	  4294967295 for 32-bit.
+
+	  A build with a LuDLC link node takes the size from the
+	  ludlc,max-payload of its nodes, so the option has no prompt there,
+	  and the application gives it a default from the devicetree. The
+	  build refuses a node above it, and without LUDLC_MULTI_CONN a node
+	  that differs from it.
 
 config LUDLC_CHANNEL_BITS
 	int "Channel ID width (bits)"

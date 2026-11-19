@@ -69,10 +69,15 @@ properties:
 
   ludlc,max-payload:
     type: int
+    required: true
     description: |
       The largest payload the link carries, in octets, at least 1. The
       transport adds the header and the checksum to get the frame. It is the
-      peer's limit that matters, the smaller of the two ends deciding.
+      peer's limit that matters, the smaller of the two ends deciding. A build
+      takes its limit from CONFIG_LUDLC_MAX_PAYLOAD_SIZE, which an application
+      sets from here, as the option has no prompt where a link node exists.
+      The build refuses a node above it, or one that differs from it without
+      CONFIG_LUDLC_MULTI_CONN. A Linux end may leave it out.
 
   ludlc,channel-tag-bits:
     type: int

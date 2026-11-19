@@ -150,17 +150,16 @@ extern const struct ludlc_framing ludlc_framing_raw;
  */
 #if CONFIG_LUDLC_MULTI_CONN
 #define LUDLC_DT_CFG_PAYLOAD(node_id)					\
-	.max_payload = DT_PROP_OR(node_id, ludlc_max_payload, 0),
+	.max_payload = DT_PROP(node_id, ludlc_max_payload),
 
 #define LUDLC_DT_PAYLOAD_OK(node_id)					\
-	IN_RANGE(DT_PROP_OR(node_id, ludlc_max_payload, 1), 1,		\
+	IN_RANGE(DT_PROP(node_id, ludlc_max_payload), 1,		\
 		 CONFIG_LUDLC_MAX_PAYLOAD_SIZE)
 #else
 #define LUDLC_DT_CFG_PAYLOAD(node_id)
 
 #define LUDLC_DT_PAYLOAD_OK(node_id)					\
-	(DT_PROP_OR(node_id, ludlc_max_payload,				\
-		    CONFIG_LUDLC_MAX_PAYLOAD_SIZE) ==			\
+	(DT_PROP(node_id, ludlc_max_payload) ==				\
 	 CONFIG_LUDLC_MAX_PAYLOAD_SIZE)
 #endif
 

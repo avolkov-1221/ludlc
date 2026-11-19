@@ -12,5 +12,6 @@
 &uart0 {
 	ludlc-link {
 		compatible = "ludlc,uart";
+		ludlc,max-payload = <32>;
 	};
 };

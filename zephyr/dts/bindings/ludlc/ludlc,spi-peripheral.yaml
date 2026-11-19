@@ -37,6 +37,7 @@ description: |
             spi-max-frequency = <DT_FREQ_M(8)>;
             data-ready-gpios = <&gpioc 7 GPIO_ACTIVE_HIGH>;
             ludlc,csum = "crc16-ccitt-pr0";
+            ludlc,max-payload = <32>;
         };
     };
 
