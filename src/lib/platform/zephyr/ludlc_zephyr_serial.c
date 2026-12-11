@@ -38,12 +38,12 @@
 /* A ludlc,uart node no link could be opened from stops the build here. */
 DT_FOREACH_STATUS_OKAY(ludlc_uart, LUDLC_DT_CHECK)
 
-#define RX_THREAD_STACK_SIZE 1024
+#define RX_THREAD_STACK_SIZE CONFIG_LUDLC_SERIAL_RX_THREAD_STACK_SIZE
 #ifdef CONFIG_LUDLC_SERIAL_SINGLE_THREAD
 /* The one thread also runs the receive path, and needs its stack. */
 #define TX_THREAD_STACK_SIZE RX_THREAD_STACK_SIZE
 #else
-#define TX_THREAD_STACK_SIZE 512
+#define TX_THREAD_STACK_SIZE CONFIG_LUDLC_SERIAL_TX_THREAD_STACK_SIZE
 #endif
 
 /*

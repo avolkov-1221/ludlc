@@ -18,9 +18,8 @@
 #include <zephyr/logging/log.h>
 
 /*
- * Zephyr drops the calls it does not want at compile time through its own
- * per-module log level, set in Kconfig, so these are plain aliases and gate
- * nothing themselves.
+ * Zephyr filters these calls at compile time with the module log level,
+ * CONFIG_LUDLC_LOG_LEVEL, so they are plain aliases.
  */
 #define LUDLC_LOG_TRACE	LOG_DBG
 #define LUDLC_LOG_DEBUG	LOG_DBG
@@ -34,7 +33,7 @@
  * these headers, ludlc_framing.h for instance, logs into its own module.
  */
 #if defined(LUDLC_LOG_MODULE) && !defined(LUDLC_LOG_REGISTER)
-LOG_MODULE_DECLARE(ludlc, LOG_LEVEL_DBG);
+LOG_MODULE_DECLARE(ludlc, CONFIG_LUDLC_LOG_LEVEL);
 #endif
 
 #endif /* __LUDLC_LOGGER_H__ */

@@ -304,6 +304,11 @@ config LUDLC_STATIC_FRAMING_NUM
 	  build with one framing and one link. At zero, every link takes its
 	  framing from the heap, which then has to be enabled.
 
+# Log level of the ludlc log module, used by the framings too.
+module = LUDLC
+module-str = LuDLC
+source "subsys/logging/Kconfig.template.log_config"
+
 endif # LUDLC_FRAMING
 
 if LUDLC
@@ -331,8 +336,28 @@ config LUDLC_SERIAL_SINGLE_THREAD
 	depends on LUDLC_SERIAL_CONN
 	help
 	  Serve both the RX and the TX path of a serial link from one
-	  thread, saving a thread and its stack. That thread gets the RX
-	  thread's stack size. If disabled, each path has its own thread.
+	  thread, saving a thread and its stack. That thread uses
+	  LUDLC_SERIAL_RX_THREAD_STACK_SIZE. If disabled, each path has its
+	  own thread.
+
+config LUDLC_SERIAL_RX_THREAD_STACK_SIZE
+	int "Serial RX thread stack size"
+	default 1024
+	depends on LUDLC_SERIAL_CONN
+	help
+	  Stack size, in bytes, of the serial link RX thread, which also runs
+	  the application callbacks, except on_confirm of unnumbered packets.
+	  With LUDLC_SERIAL_SINGLE_THREAD, this is the only thread of the
+	  link. Immediate logging at LUDLC_LOG_LEVEL_DBG needs more stack.
+
+config LUDLC_SERIAL_TX_THREAD_STACK_SIZE
+	int "Serial TX thread stack size"
+	default 512
+	depends on LUDLC_SERIAL_CONN && !LUDLC_SERIAL_SINGLE_THREAD
+	help
+	  Stack size, in bytes, of the serial link TX thread, which encodes
+	  the queued packets and runs on_confirm of unnumbered packets.
+	  Immediate logging at LUDLC_LOG_LEVEL_DBG needs more stack.
 
 config LUDLC_STATIC_SERIAL_CONN
 	bool "Predefine LuDLC Serial connection as static array"

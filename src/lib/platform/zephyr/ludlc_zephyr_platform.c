@@ -102,4 +102,4 @@ int ludlc_platform_conn_init(struct ludlc_connection *conn)
 	return 0;
 }
 
-LOG_MODULE_REGISTER(ludlc, LOG_LEVEL_DBG);
+LOG_MODULE_REGISTER(ludlc, CONFIG_LUDLC_LOG_LEVEL);
