@@ -320,14 +320,13 @@ static int set_interface_attribs(int fd, unsigned long baud, int parity)
 
 	/* 8-bit chars */
 	tty.c_cflag = (tty.c_cflag & ~CSIZE) | CS8;
-	tty.c_iflag &= ~IGNBRK;		/* disable break processing */
+	tty.c_iflag = 0;		/* no remapping, no xon/xoff ctrl, */
+					/* no break or parity processing */
 	tty.c_lflag = 0;		/* no signaling chars, no echo, */
 					/* no canonical processing */
 	tty.c_oflag = 0;		/* no remapping, no delays */
 	tty.c_cc[VMIN] = 0;		/* read doesn't block */
 	tty.c_cc[VTIME] = 5;		/* 0.5 seconds read timeout */
-
-	tty.c_iflag &= ~(IXON | IXOFF | IXANY);	/* shut off xon/xoff ctrl */
 
 	tty.c_cflag |= (CLOCAL | CREAD);	/* ignore modem controls, */
 						/* enable reading */
